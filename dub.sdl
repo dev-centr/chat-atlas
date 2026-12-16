@@ -1,0 +1,42 @@
+name "chat-atlas"
+description "Hybrid FTS5 + chained vector search across AI coding harnesses and chat services"
+authors "DevCentr contributors"
+copyright "Copyright © 2026, DevCentr contributors"
+license "BSL-1.0"
+version "0.1.0"
+
+dependency "dui" repository="git+https://github.com/dlang-supplemental/dui.git" version="2b476f296a5a94851eeb3cb3acb31e46648413be"
+dependency "dew" repository="git+https://github.com/dlang-supplemental/dew.git" version="553aa0050efac56ec47256b44cb333659e03a7ee"
+dependency "app-essentials" repository="git+https://github.com/dev-centr/app-essentials.git" version="74c87cc6bc6b69d1dab90468a38bf70cbfab9563"
+dependency "vector-store-dlang" repository="git+https://github.com/dlang-supplemental/vector-store-dlang.git" version="d1f6f5e878b943b2eff83e48ad7d761d971d5203"
+dependency "tgc" version="~>0.2.0"
+
+targetType "executable"
+targetName "chat-atlas"
+mainSourceFile "source/app.d"
+sourcePaths "source"
+importPaths "source"
+stringImportPaths "."
+
+configuration "windowed" {
+	targetType "executable"
+	mainSourceFile "source/app.d"
+	versions "ChatAtlasWindowed" "Tgc_default"
+	lflags "/SUBSYSTEM:WINDOWS" "/ENTRY:wmainCRTStartup" platform="windows-ldc"
+	libs "user32" "gdi32" "advapi32" "shell32" "ole32" "dwmapi" platform="windows"
+	libs "dl" platform="linux"
+}
+
+configuration "cli" {
+	targetType "executable"
+	mainSourceFile "source/app.d"
+	versions "DewHeadless" "Tgc_default"
+	libs "dl" platform="linux"
+}
+
+configuration "unittest" {
+	targetType "executable"
+	mainSourceFile "source/app.d"
+	versions "DewHeadless" "Tgc_default"
+	libs "dl" platform="linux"
+}

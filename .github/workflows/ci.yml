@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+          - os: ubuntu-latest
+          - os: macos-15
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - name: Run unit tests
+        run: dub test -c unittest --compiler=ldc2
+      - name: Build & verify CLI/layout self-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${RUNNER_OS}" == "Windows" ]]; then
+            dub build --compiler=ldc2 --build=release
+            ./chat-atlas.exe --version
+            ./chat-atlas.exe --self-test
+          else
+            dub build -c cli --compiler=ldc2 --build=release
+            ./chat-atlas --version
+            ./chat-atlas --self-test
+          fi

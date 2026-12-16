@@ -1,0 +1,26 @@
+program "chat-atlas" {
+    summary "Hybrid FTS5 + two-tier chained vector search across AI coding harnesses and chat services."
+    topic "examples" title="Quick Examples" {
+        line "chat-atlas index"
+        line "chat-atlas search \"vibrato button mismatch\" --since=14d --mode=hybrid --json"
+        line "chat-atlas connectors"
+        line "chat-atlas serve"
+        line "chat-atlas gui"
+    }
+    command "search" summary="Query indexed chats (hybrid, keyword, or semantic with recency boost)." {
+        flag "--mode=hybrid|keyword|semantic" summary="Search ranking strategy (default hybrid)."
+        flag "--harness=<id>" summary="Filter to a single harness or provider id."
+        flag "--since=<Nd|Nh>" summary="Filter recent messages (e.g. 24h, 7d, 14d)."
+        flag "--limit=<N>" summary="Max results to return (default 20)."
+        flag "--json" summary="Emit machine-readable JSON output."
+    }
+    command "index" summary="Incrementally harvest read-only harness logs/DBs into FTS5 + chained FlatIndex shards." {
+        flag "--full" summary="Force full re-index instead of incremental mtime/size scan."
+        flag "--harness=<id>" summary="Index only one harness connector."
+    }
+    command "connectors" summary="List detected local harnesses, chat services, and custom connectors.kdl entries."
+    command "serve" summary="Run the Named Pipe (\\\\.\\pipe\\devcentr-chat-atlas-v1) / Unix socket IPC daemon."
+    command "show" summary="Print a session's messages and citation metadata by session id."
+    command "status" summary="Print catalog stats, summary hierarchy counts, and vector shards."
+    command "gui" summary="Launch the standalone Dew/DUI search interface (default with no args)."
+}

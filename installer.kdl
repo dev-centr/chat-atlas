@@ -1,0 +1,27 @@
+installer {
+    name "ChatAtlas"
+    version "0.1.0"
+    id "DevCentr.ChatAtlas"
+    publisher "DevCentr"
+    description "Hybrid FTS5 and chained vector search across AI coding harnesses and chat services"
+    plugin "nsis"
+    app-kind "gui"
+    exe "chat-atlas.exe"
+    path-mode "shim"
+    shim-scope "user"
+    extras {
+        installDir "$LOCALAPPDATA\\Programs\\ChatAtlas"
+        outFile "ChatAtlas-0.1.0-windows-x64-setup.exe"
+        productCode "{D8C4E910-3B72-4D19-8C24-71B542E03A01}"
+        requestExecutionLevel "user"
+        upgradeCode "{C3A92411-8B01-4E56-9A14-1284F2D93101}"
+    }
+    files {
+        file "chat-atlas.exe"
+        file "LICENSE"
+        file "README.adoc"
+    }
+    shims {
+        shim "chat-atlas" target="chat-atlas.exe"
+    }
+}

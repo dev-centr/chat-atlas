@@ -1,0 +1,9 @@
+= Changelog
+
+== 0.1.0 (2026-12-15)
+
+* Initial release of `dev-centr/chat-atlas` (`DevCentr Chat Atlas`).
+* Added non-disruptive read-only SQLite / JSON / JSONL / Markdown harvesters across local coding harnesses and global/regional AI chat services plus `connectors.kdl`.
+* Implemented SQLite FTS5 BM25 catalog (`catalog.sqlite`), deterministic L0/L1/L2 session summaries, and two-tier chained `FlatIndex` (`vector-store-dlang` `sq8`) coarse -> shard vector retrieval with live Hermes / Grok Bot FTS5 offload and RRF + recency scoring.
+* Added FreeCLI CLI (`help.sdl`), Windows Named Pipe (`\\.\pipe\devcentr-chat-atlas-v1`) & POSIX Unix socket IPC daemon, and standalone Dew/DUI + `tgc` GUI with ClearType GDI Win32 host and `app-essentials` Settings Updates & Diagnostics.
+* Configured Ibex NSIS packaging, Homebrew formula generation (`dev-centr/homebrew-tap`), and WinGet CI (`DevCentr.ChatAtlas`).

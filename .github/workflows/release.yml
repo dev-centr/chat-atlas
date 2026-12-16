@@ -1,0 +1,157 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag/version (e.g. 0.1.0)
+        required: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            triplet: windows-x64
+          - os: ubuntu-latest
+            triplet: linux-x64
+          - os: macos-15
+            triplet: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+      - name: Stamp version from tag
+        shell: bash
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.tag }}" ]; then
+            ver="${{ github.event.inputs.tag }}"
+            ver="${ver#v}"
+          fi
+          echo "$ver" > VERSION
+          echo "REL_VER=$ver" >> "$GITHUB_ENV"
+      - name: Run unit tests
+        run: dub test -c unittest --compiler=ldc2
+      - name: Build release binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "out/${{ matrix.triplet }}"
+          if [[ "${RUNNER_OS}" == "Windows" ]]; then
+            dub build --compiler=ldc2 --build=release
+            ./chat-atlas.exe --self-test
+            cp chat-atlas.exe "out/${{ matrix.triplet }}/chat-atlas.exe"
+          else
+            dub build -c cli --compiler=ldc2 --build=release
+            ./chat-atlas --self-test
+            cp chat-atlas "out/${{ matrix.triplet }}/chat-atlas"
+            chmod +x "out/${{ matrix.triplet }}/chat-atlas"
+          fi
+          cp LICENSE README.adoc VERSION "out/${{ matrix.triplet }}/"
+      - name: Package Windows Ibex NSIS installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install nsis --no-progress -y
+          $ibexWs  = Join-Path $env:RUNNER_TEMP 'ibex-ws'
+          $ibexSrc = Join-Path $ibexWs 'dev-centr\ibex-install-builder'
+          $kdlSrc  = Join-Path $ibexWs 'dlang-supplemental\kdl-d'
+          git clone --depth 1 https://github.com/dev-centr/ibex-install-builder.git $ibexSrc
+          git clone --depth 1 https://github.com/dlang-supplemental/kdl-d.git $kdlSrc
+          dub build --root="$ibexSrc" --compiler=ldc2 --build=release
+          dub build --root="$ibexSrc" -c osh-shim --compiler=ldc2 --build=release
+          $ibexExe = Join-Path $ibexSrc 'ibex.exe'
+          $stage = Join-Path $env:RUNNER_TEMP 'chat-atlas-stage'
+          New-Item -ItemType Directory -Force -Path $stage, out\installers | Out-Null
+          Copy-Item out\windows-x64\* $stage\ -Force
+          $kdl = (Get-Content installer.kdl -Raw) `
+            -replace 'version "[^"]+"', "version `"$env:REL_VER`"" `
+            -replace 'outFile "[^"]+"', "outFile `"ChatAtlas-$env:REL_VER-windows-x64-setup.exe`""
+          [System.IO.File]::WriteAllText((Join-Path $stage 'installer.kdl'), $kdl, [System.Text.UTF8Encoding]::new($false))
+          & $ibexExe build $stage --plugin=nsis
+          Copy-Item (Join-Path $stage "dist\ChatAtlas-$env:REL_VER-windows-x64-setup.exe") "out\installers\" -Force
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chat-atlas-${{ matrix.triplet }}
+          path: out/${{ matrix.triplet }}/**
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: installer-${{ matrix.triplet }}
+          path: out/installers/*
+          retention-days: 1
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Pack archives, installers & SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          ver=$(cat VERSION | tr -d '[:space:]')
+          if [[ "${GITHUB_REF_NAME}" == v* ]]; then ver="${GITHUB_REF_NAME#v}"; fi
+          shopt -s nullglob
+          for setup in artifacts/installer-*/*-setup.exe; do
+            cp -v "$setup" release-files/
+          done
+          for d in artifacts/chat-atlas-*; do
+            trip=${d##*chat-atlas-}
+            (cd "$d" && zip -r "../../release-files/chat-atlas-${ver}-${trip}.zip" .)
+          done
+          (cd release-files && sha256sum * > SHA256SUMS)
+          ls -la release-files
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: release-files/*
+          generate_release_notes: true
+          name: DevCentr Chat Atlas ${{ github.ref_name }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-winget:
+    name: Publish Winget Package
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check WINGET_TOKEN
+        id: gate
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -z "${WINGET_TOKEN:-}" ]; then
+            echo "::warning::WINGET_TOKEN secret missing — skipping winget update."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Submit to microsoft/winget-pkgs
+        if: steps.gate.outputs.ok == 'true'
+        continue-on-error: true
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: DevCentr.ChatAtlas
+          installers-regex: 'ChatAtlas-.*-windows-x64-setup\.exe$'
+          release-tag: ${{ github.ref_name }}
+          token: ${{ secrets.WINGET_TOKEN }}
+          fork-user: AMDphreak
