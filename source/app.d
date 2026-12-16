@@ -52,6 +52,64 @@ private int parseSinceDays(string raw) @safe
     }
 }
 
+struct ParsedCliArgs
+{
+    bool asJson;
+    bool fullIndex;
+    string modeStr = "hybrid";
+    string harness;
+    int sinceDays;
+    size_t limit = 20;
+    bool helpWanted;
+    string[] posArgs;
+}
+
+ParsedCliArgs parseCliArgs(string[] rest) @safe
+{
+    ParsedCliArgs p;
+    for (size_t i = 0; i < rest.length; i++)
+    {
+        auto arg = rest[i];
+        if (arg == "--json")
+            p.asJson = true;
+        else if (arg == "--full")
+            p.fullIndex = true;
+        else if (arg == "--help" || arg == "-h")
+            p.helpWanted = true;
+        else if (arg.startsWith("--mode="))
+            p.modeStr = arg["--mode=".length .. $];
+        else if (arg == "--mode" && i + 1 < rest.length)
+            p.modeStr = rest[++i];
+        else if (arg.startsWith("--harness="))
+            p.harness = arg["--harness=".length .. $];
+        else if (arg == "--harness" && i + 1 < rest.length)
+            p.harness = rest[++i];
+        else if (arg.startsWith("--since="))
+            p.sinceDays = parseSinceDays(arg["--since=".length .. $]);
+        else if (arg == "--since" && i + 1 < rest.length)
+            p.sinceDays = parseSinceDays(rest[++i]);
+        else if (arg.startsWith("--limit="))
+        {
+            try
+                p.limit = arg["--limit=".length .. $].to!size_t;
+            catch (Exception)
+            {
+            }
+        }
+        else if ((arg == "--limit" || arg == "-n") && i + 1 < rest.length)
+        {
+            try
+                p.limit = rest[++i].to!size_t;
+            catch (Exception)
+            {
+            }
+        }
+        else
+            p.posArgs ~= arg;
+    }
+    return p;
+}
+
 version (unittest)
 {
     unittest
@@ -61,6 +119,14 @@ version (unittest)
         auto v = embedLocalDense("vibrato button mismatch light mode dark mode");
         assert(v.length == EmbedDim);
         assert(classifyHitRatioTest());
+
+        auto p = parseCliArgs(["vibrato", "--limit", "3", "--mode", "semantic", "--harness", "gemini", "--since", "7d", "--json"]);
+        assert(p.posArgs == ["vibrato"]);
+        assert(p.limit == 3);
+        assert(p.modeStr == "semantic");
+        assert(p.harness == "gemini");
+        assert(p.sinceDays == 7);
+        assert(p.asJson);
     }
 
     private bool classifyHitRatioTest() @safe
@@ -95,42 +161,19 @@ int main(string[] args)
         if (cmd == "--self-test")
             return runSelfTest();
 
-        bool asJson;
-        bool fullIndex;
-        string modeStr = "hybrid";
-        string harness;
-        int sinceDays;
-        size_t limit = 20;
-        string[] posArgs;
-
-        foreach (arg; args[2 .. $])
+        auto parsed = parseCliArgs(args[2 .. $]);
+        if (parsed.helpWanted)
         {
-            if (arg == "--json")
-                asJson = true;
-            else if (arg == "--full")
-                fullIndex = true;
-            else if (arg == "--help" || arg == "-h")
-            {
-                writeln(helpText);
-                return 0;
-            }
-            else if (arg.startsWith("--mode="))
-                modeStr = arg["--mode=".length .. $];
-            else if (arg.startsWith("--harness="))
-                harness = arg["--harness=".length .. $];
-            else if (arg.startsWith("--since="))
-                sinceDays = parseSinceDays(arg["--since=".length .. $]);
-            else if (arg.startsWith("--limit="))
-            {
-                try
-                    limit = arg["--limit=".length .. $].to!size_t;
-                catch (Exception)
-                {
-                }
-            }
-            else
-                posArgs ~= arg;
+            writeln(helpText);
+            return 0;
         }
+        const asJson = parsed.asJson;
+        const fullIndex = parsed.fullIndex;
+        const modeStr = parsed.modeStr;
+        const harness = parsed.harness;
+        const sinceDays = parsed.sinceDays;
+        const limit = parsed.limit;
+        auto posArgs = parsed.posArgs;
 
         if (cmd == "gui")
         {

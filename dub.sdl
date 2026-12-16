@@ -3,7 +3,7 @@ description "Hybrid FTS5 + chained vector search across AI coding harnesses and 
 authors "DevCentr contributors"
 copyright "Copyright © 2026, DevCentr contributors"
 license "BSL-1.0"
-version "0.1.1"
+version "0.1.2"
 
 dependency "dui" repository="git+https://github.com/dlang-supplemental/dui.git" version="2b476f296a5a94851eeb3cb3acb31e46648413be"
 dependency "dew" repository="git+https://github.com/dlang-supplemental/dew.git" version="553aa0050efac56ec47256b44cb333659e03a7ee"

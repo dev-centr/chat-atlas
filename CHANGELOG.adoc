@@ -1,5 +1,10 @@
 = Changelog
 
+== 0.1.2 (2026-12-16)
+
+* Fixed CLI argument parsing to accept both `--flag=val` and space-separated `--flag val` forms (`--mode`, `--harness`, `--since`, `--limit`, `-n`) cleanly across agent calls.
+* Added agent-drivable CLI skill (`skills/chat-atlas/SKILL.md`) so harnesses query Chat Atlas directly with `--json` instead of keeping an MCP daemon open.
+
 == 0.1.1 (2026-12-16)
 
 * Updated Windows Start Menu shortcut naming and comment via Ibex (`Chat Atlas — Search AI Chats`) so Windows Start Menu searches for `search` or `chat` surface Chat Atlas directly.

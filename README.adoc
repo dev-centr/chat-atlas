@@ -10,13 +10,16 @@ image::https://raw.githubusercontent.com/dev-centr/chat-atlas/main/docs/architec
 * **Agent Harnesses (Read-Only / Non-Disruptive):** Antigravity, Cursor (Grok Code), DevCentr Vibrato, Grok Bot (live FTS5 offload + index), OpenCode (`opencode.db`), Hermes (`state.db` live FTS5 offload + index), Codex CLI/Desktop, Claude Code/Desktop, Windsurf, Cline, Roo Code, GitHub Copilot Chat, Aider, Continue.dev, Zed AI, Block Goose, Kiro, Trae, Qwen Code / Tongyi Lingma, MarsCode / Doubao, Baidu Comate, DeepSeek CLI, Sourcegraph Amp, T3 Code, Pi Coding Agent.
 * **Chat Services & Exports:** Gemini (local caches + `~/Downloads/Gemini-*.md` exports), ChatGPT exports, Claude.ai exports, Grok.com exports, DeepSeek Chat exports, Perplexity exports, Mistral Le Chat exports, Kimi / Moonshot exports, Qwen Chat exports, LM Studio, Open WebUI, Jan AI, plus custom `connectors.kdl`.
 
-== CLI & Named Pipe IPC
+== CLI, Agent Skill & Named Pipe IPC
+
+Drive Chat Atlas directly from local coding harnesses via CLI `--json` and `skills/chat-atlas/SKILL.md` (no MCP server needed):
 
 [source,powershell]
 ----
-chat-atlas index
-chat-atlas search "vibrato mismatch button cog" --since=14d --mode=hybrid --json
-chat-atlas connectors
+chat-atlas index --json
+chat-atlas search "vibrato mismatch button cog" --since 14d --mode hybrid --limit 10 --json
+chat-atlas show "<session_id>" --json
+chat-atlas connectors --json
 chat-atlas serve          # \\.\pipe\devcentr-chat-atlas-v1 (Windows) / chat-atlas.sock (POSIX)
 chat-atlas gui            # Standalone Dew/DUI + tgc desktop UI
 ----
