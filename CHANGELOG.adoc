@@ -1,5 +1,9 @@
 = Changelog
 
+== 0.1.1 (2026-12-16)
+
+* Updated Windows Start Menu shortcut naming and comment via Ibex (`Chat Atlas — Search AI Chats`) so Windows Start Menu searches for `search` or `chat` surface Chat Atlas directly.
+
 == 0.1.0 (2026-12-15)
 
 * Initial release of `dev-centr/chat-atlas` (`DevCentr Chat Atlas`).

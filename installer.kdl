@@ -1,6 +1,6 @@
 installer {
     name "ChatAtlas"
-    version "0.1.0"
+    version "0.1.1"
     id "DevCentr.ChatAtlas"
     publisher "DevCentr"
     description "Hybrid FTS5 and chained vector search across AI coding harnesses and chat services"
@@ -11,7 +11,9 @@ installer {
     shim-scope "user"
     extras {
         installDir "$LOCALAPPDATA\\Programs\\ChatAtlas"
-        outFile "ChatAtlas-0.1.0-windows-x64-setup.exe"
+        outFile "ChatAtlas-0.1.1-windows-x64-setup.exe"
+        startMenuName "Chat Atlas - Search AI Chats"
+        startMenuComment "Search local AI coding harness chats and chat services"
         productCode "{D8C4E910-3B72-4D19-8C24-71B542E03A01}"
         requestExecutionLevel "user"
         upgradeCode "{C3A92411-8B01-4E56-9A14-1284F2D93101}"
