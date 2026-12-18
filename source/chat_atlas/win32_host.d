@@ -10,13 +10,15 @@ version (Windows):
 import core.sys.windows.windows;
 import core.sync.mutex : Mutex;
 import std.algorithm : max, min;
-import std.math : ceil, sqrt;
+import std.math : ceil, floor, sqrt;
 import std.utf : toUTF16, toUTF16z;
 
 import dew;
 import dui;
 import chat_atlas.ui_kit;
 
+private enum UINT WM_RBUTTONUP_ = 0x0205;
+private enum UINT WM_CONTEXTMENU_ = 0x007B;
 private enum UINT WM_DPICHANGED_ = 0x02E0;
 private enum UINT WM_APP_RUNQUEUE = WM_APP + 1;
 private enum UINT_PTR TIMER_ANIM = 1;
@@ -36,6 +38,7 @@ extern (Windows) nothrow @nogc
     LONG RegGetValueW(HKEY, LPCWSTR, LPCWSTR, DWORD, LPDWORD, PVOID, LPDWORD);
     BOOL SetProcessDPIAware();
     ulong GetTickCount64();
+    BOOL GetTextExtentExPointW(HDC, LPCWSTR, int, int, LPINT, LPINT, LPSIZE);
 }
 
 private struct NamedFontEntry
@@ -160,8 +163,11 @@ private struct GdiMeasureCacheEntry
     ubyte fontLen;
     char[48] fontBuf;
     char[96] textBuf;
-    float width = 0;
+    int cx = 0;
 }
+
+private __gshared HBITMAP gMeasureDib;
+private __gshared HGDIOBJ gMeasureOldBmp;
 
 private __gshared GdiMeasureCacheEntry[2048] gMeasureCache;
 
@@ -204,15 +210,17 @@ float gdiTextMeasureWithFont(const(char)[] text, float fontSize, bool bold, cons
             && e.fontLen == fontFamily.length
             && e.fontBuf[0 .. e.fontLen] == fontFamily
             && e.textBuf[0 .. e.len] == text)
-            return e.width;
+            return (cast(float) e.cx) / s;
     }
     wchar[4096] buf = void;
     const n = utf8ToUtf16(text, buf[]);
+    if (!n)
+        return 0;
     SelectObject(gMeasureDc, fontFor(physPx, bold, fontFamily));
     SIZE sz;
-    if (!GetTextExtentPoint32W(gMeasureDc, buf.ptr, cast(int) n, &sz))
+    if (!GetTextExtentExPointW(gMeasureDc, buf.ptr, cast(int) n, 0, null, null, &sz))
         return defaultTextMeasure(text, fontSize, bold);
-    const res = ceil((cast(float) sz.cx) / s) + 1.0f;
+    const res = (cast(float) sz.cx) / s;
     if (cacheable)
     {
         auto e = &gMeasureCache[slot];
@@ -224,7 +232,7 @@ float gdiTextMeasureWithFont(const(char)[] text, float fontSize, bool bold, cons
         if (fontFamily.length)
             e.fontBuf[0 .. fontFamily.length] = fontFamily[];
         e.textBuf[0 .. text.length] = text[];
-        e.width = res;
+        e.cx = sz.cx;
     }
     return res;
 }
@@ -237,7 +245,23 @@ float gdiTextMeasure(const(char)[] text, float fontSize, bool bold) @trusted @no
 void installGdiTextMeasure() @trusted
 {
     if (gMeasureDc is null)
+    {
         gMeasureDc = CreateCompatibleDC(null);
+        if (gMeasureDc !is null && gMeasureDib is null)
+        {
+            BITMAPINFO bi;
+            bi.bmiHeader.biSize = BITMAPINFOHEADER.sizeof;
+            bi.bmiHeader.biWidth = 1;
+            bi.bmiHeader.biHeight = -1;
+            bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32;
+            bi.bmiHeader.biCompression = BI_RGB;
+            void* p;
+            gMeasureDib = CreateDIBSection(gMeasureDc, &bi, DIB_RGB_COLORS, &p, null, 0);
+            if (gMeasureDib !is null)
+                gMeasureOldBmp = SelectObject(gMeasureDc, gMeasureDib);
+        }
+    }
     setTextMeasure(&gdiTextMeasure);
     setTextMeasureWithFont(&gdiTextMeasureWithFont);
 }
@@ -388,6 +412,8 @@ final class GdiBackend : RenderBackend
                 break;
             case DrawOp.PathMoveTo:
             case DrawOp.PathLineTo:
+            case DrawOp.PathQuadTo:
+            case DrawOp.PathCubicTo:
                 if (pathLen < pathPts.length)
                 {
                     pathFltX[pathLen] = cmd.x;
@@ -598,8 +624,8 @@ final class GdiBackend : RenderBackend
         if (clipDepth > 0)
         {
             const cl = clips[clipDepth - 1];
-            const bx = cast(int) cmd.x;
-            const baseline = cast(int)(cmd.y + 0.5f);
+            const bx = cast(int) floor(cmd.x + 0.5f);
+            const baseline = cast(int) floor(cmd.y + 0.5f);
             const approxAscent = max(8, cast(int)(cmd.fontSize * 1.4f + 2));
             const approxDescent = max(4, cast(int)(cmd.fontSize * 0.5f + 2));
             if (bx >= cl.x1 || baseline + approxDescent < cl.y0 || baseline - approxAscent > cl.y1)
@@ -609,7 +635,7 @@ final class GdiBackend : RenderBackend
         const n = utf8ToUtf16(cmd.text, buf[]);
         SelectObject(memDc, fontFor(cast(int)(cmd.fontSize + 0.5f), cmd.bold, cmd.fontFamily));
         SetTextColor(memDc, RGB(cmd.color.r, cmd.color.g, cmd.color.b));
-        TextOutW(memDc, cast(int)(cmd.x + 0.5f), cast(int)(cmd.y + 0.5f), buf.ptr, cast(int) n);
+        TextOutW(memDc, cast(int) floor(cmd.x + 0.5f), cast(int) floor(cmd.y + 0.5f), buf.ptr, cast(int) n);
         gdiPending = true;
     }
 
@@ -929,10 +955,10 @@ final class Win32HostWindow
         case VK_DELETE: return "Delete";
         case VK_TAB: return "Tab";
         case VK_ESCAPE: return "Escape";
-        case VK_LEFT: return "Left";
-        case VK_RIGHT: return "Right";
-        case VK_UP: return "Up";
-        case VK_DOWN: return "Down";
+        case VK_LEFT: return "ArrowLeft";
+        case VK_RIGHT: return "ArrowRight";
+        case VK_UP: return "ArrowUp";
+        case VK_DOWN: return "ArrowDown";
         case VK_HOME: return "Home";
         case VK_END: return "End";
         default:
@@ -997,6 +1023,32 @@ final class Win32HostWindow
                 onPointer(mouseUp(cast(short) LOWORD(lp) / eff, cast(short) HIWORD(lp) / eff));
             }
             return 0;
+        case WM_RBUTTONUP_:
+            {
+                const eff = effectiveScale();
+                const lx = cast(short) LOWORD(lp) / eff;
+                const ly = cast(short) HIWORD(lp) / eff;
+                layoutForInput();
+                if (app.contextMenu(lx, ly))
+                    invalidate();
+            }
+            return 0;
+        case WM_CONTEXTMENU_:
+            if (cast(LPARAM) lp == -1)
+            {
+                layoutForInput();
+                float lx = lastX >= 0 ? lastX : 120f;
+                float ly = lastY >= 0 ? lastY : 120f;
+                if (app.dew.focused.valid && app.dew.focused.index < app.dew.ui.store.length)
+                {
+                    ref fn = app.dew.ui.store[app.dew.focused];
+                    lx = fn.x + fn.w * 0.5f;
+                    ly = fn.y + fn.h * 0.5f;
+                }
+                if (app.contextMenu(lx, ly))
+                    invalidate();
+            }
+            return 0;
         case WM_MOUSEWHEEL:
             {
                 const ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
@@ -1012,7 +1064,7 @@ final class Win32HostWindow
                 ScreenToClient(hwnd, &pt);
                 const eff = effectiveScale();
                 layoutForInput();
-                if (wheelScroll(app.dew.ui.store, pt.x / eff, pt.y / eff, -delta / 120.0f * 48f))
+                if (chat_atlas.ui_kit.wheelScroll(app.dew.ui.store, pt.x / eff, pt.y / eff, -delta / 120.0f * 48f))
                 {
                     app.requestRebuild();
                     invalidate();
@@ -1035,7 +1087,7 @@ final class Win32HostWindow
                 {
                     KeyEvent ev;
                     ev.key = name;
-                    ev.phase = KeyPhase.Down;
+                    ev.phase = (lp & (1 << 30)) ? KeyPhase.Repeat : KeyPhase.Down;
                     ev.shift = shift;
                     ev.ctrl = ctrl;
                     ev.alt = alt;
@@ -1063,10 +1115,12 @@ final class Win32HostWindow
                 if (c < 32 || c == 127)
                     return 0;
                 import std.conv : to;
-                KeyEvent ev;
-                ev.key = to!string(c);
-                ev.phase = KeyPhase.Down;
-                onKey(ev);
+                dispatchDepth++;
+                scope (exit)
+                    dispatchDepth--;
+                app.textInput(textInput(to!string(c)));
+                app.requestRebuild();
+                invalidate();
             }
             return 0;
         case WM_SETTINGCHANGE:

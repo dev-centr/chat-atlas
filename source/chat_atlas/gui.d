@@ -13,6 +13,7 @@ import std.string : splitLines, strip;
 import dew;
 import dew.inspect : auditLayout, LayoutIssueKind;
 import dui;
+import dui.context_menu : buildContextMenu, ContextMenuItem, measureContextMenuSize, setContextMenuPresenter;
 import dui.deep_link : DeepLinkController;
 import dui.updates_diagnostics;
 import app_essentials;
@@ -53,6 +54,7 @@ struct GuiState
     State!bool updAutoCheck = State!bool(true);
     State!bool updVerboseLogs = State!bool(false);
     State!string updFeedback = State!string("");
+    ContextMenuItem[] activeContextMenuItems;
 }
 
 private void initEssentials(ref GuiState st) @trusted
@@ -584,6 +586,23 @@ int launchGui(string initialQuery = "") @trusted
             app.theme.reset(st.isDark ? ThemeMode.dark : ThemeMode.light);
             auto sp = &st;
             auto ap = &app;
+            setContextMenuPresenter((float x, float y, ContextMenuItem[] items) @trusted {
+                sp.activeContextMenuItems = items;
+                float mw, mh;
+                measureContextMenuSize(items, mw, mh);
+                ap.overlays.openAtPoint("context-menu", x, y, mw, mh);
+                ap.requestRebuild();
+            });
+            app.buildOverlay = (ref UiBuilder ui, float ow, float oh) @trusted {
+                if (ap.overlays.activeId == "context-menu")
+                {
+                    return buildContextMenu(sp.activeContextMenuItems, () @safe {
+                        ap.overlays.close();
+                        ap.requestRebuild();
+                    });
+                }
+                return Spacer(0);
+            };
             app.init((ref UiBuilder ui) @trusted { return buildAtlasRoot(*sp, *ap); }, null);
             auto host = new Win32HostWindow(ap);
             host.onSystemTheme = (bool dark) @trusted {
