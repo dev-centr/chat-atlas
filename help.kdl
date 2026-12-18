@@ -1,0 +1,51 @@
+command "chat-atlas" {
+    title "chat-atlas"
+    summary "Hybrid FTS5 + two-tier chained vector search across AI coding harnesses and chat services."
+    homepage "https://github.com/dev-centr/chat-atlas"
+    issues "https://github.com/dev-centr/chat-atlas/issues"
+    topic "examples" {
+        summary "Quick examples"
+        inline #true
+        example "Index harness chats" "chat-atlas index"
+        example "Hybrid search" "chat-atlas search \"vibrato button mismatch\" --since=14d --mode=hybrid --json"
+        example "List connectors" "chat-atlas connectors"
+        example "Run IPC daemon" "chat-atlas serve"
+        example "Launch GUI" "chat-atlas gui"
+    }
+    topic "commands" {
+        summary "Subcommands"
+        inline #true
+        topic "search" {
+            summary "Query indexed chats (hybrid, keyword, or semantic with recency boost)."
+            dominance "high" {
+                option "--mode=hybrid|keyword|semantic" "Search ranking strategy (default hybrid)."
+                option "--harness=<id>" "Filter to a single harness or provider id."
+                option "--since=<Nd|Nh>" "Filter recent messages (e.g. 24h, 7d, 14d)."
+                option "--limit=<N>" "Max results to return (default 20)."
+                option "--json" "Emit machine-readable JSON output."
+            }
+        }
+        topic "index" {
+            summary "Incrementally harvest read-only harness logs/DBs into FTS5 + chained FlatIndex shards."
+            dominance "high" {
+                option "--full" "Force full re-index instead of incremental mtime/size scan."
+                option "--harness=<id>" "Index only one harness connector."
+            }
+        }
+        topic "connectors" {
+            summary "List detected local harnesses, chat services, and custom connectors.kdl entries."
+        }
+        topic "serve" {
+            summary "Run the Named Pipe (\\\\.\\pipe\\devcentr-chat-atlas-v1) / Unix socket IPC daemon."
+        }
+        topic "show" {
+            summary "Print a session's messages and citation metadata by session id."
+        }
+        topic "status" {
+            summary "Print catalog stats, summary hierarchy counts, and vector shards."
+        }
+        topic "gui" {
+            summary "Launch the standalone Dew/DUI search interface (default with no args)."
+        }
+    }
+}

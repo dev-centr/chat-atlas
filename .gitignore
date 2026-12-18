@@ -9,7 +9,7 @@
 !README.adoc
 !VERSION
 !dub.sdl
-!help.sdl
+!help.kdl
 !installer.kdl
 !packaging/
 !packaging/**
