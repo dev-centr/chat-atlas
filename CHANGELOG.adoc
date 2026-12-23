@@ -1,5 +1,9 @@
 = Changelog
 
+== 0.1.4 (2026-12-23)
+
+* Updated `dui` and `dew` to registry `~>0.1.23`.
+
 == 0.1.3 (2026-12-18)
 
 * Fixed Win32 ClearType GDI text measurement alignment (32-bpp measurement DIB + `GetTextExtentExPointW` + raw physical pixel caching + `floor(x + 0.5f)` placement).

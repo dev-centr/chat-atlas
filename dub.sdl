@@ -3,10 +3,10 @@ description "Hybrid FTS5 + chained vector search across AI coding harnesses and 
 authors "DevCentr contributors"
 copyright "Copyright © 2026, DevCentr contributors"
 license "BSL-1.0"
-version "0.1.3"
+version "0.1.4"
 
-dependency "dui" repository="git+https://github.com/dlang-supplemental/dui.git" version="01f59bd827c2452ae96c3557d62538b4154b12e0"
-dependency "dew" repository="git+https://github.com/dlang-supplemental/dew.git" version="6099e4ae313d50589882f88cc22f65cf07f309df"
+dependency "dui" version="~>0.1.23"
+dependency "dew" version="~>0.1.23"
 dependency "app-essentials" repository="git+https://github.com/dev-centr/app-essentials.git" version="74c87cc6bc6b69d1dab90468a38bf70cbfab9563"
 dependency "vector-store-dlang" repository="git+https://github.com/dlang-supplemental/vector-store-dlang.git" version="d1f6f5e878b943b2eff83e48ad7d761d971d5203"
 dependency "tgc" version="~>0.2.0"

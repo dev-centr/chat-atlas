@@ -23,6 +23,7 @@ import chat_atlas.indexer;
 import chat_atlas.model;
 import chat_atlas.search;
 import chat_atlas.ui_kit;
+import chat_atlas.ui_kit : ButtonWrap, ClickRow, LongCol;
 
 enum string atlasVersion = import("VERSION").strip;
 
