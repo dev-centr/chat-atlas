@@ -13,8 +13,8 @@ import std.string : splitLines, strip;
 import dew;
 import dew.inspect : auditLayout, LayoutIssueKind;
 import dui;
-import dui.context_menu : buildContextMenu, ContextMenuItem, measureContextMenuSize, setContextMenuPresenter;
-import dui.deep_link : DeepLinkController;
+import dui.navigation.deep_link : DeepLinkController;
+import dui.overlays.menu : buildContextMenu, ContextMenuItem, measureContextMenuSize, setContextMenuPresenter;
 import dui.updates_diagnostics;
 import app_essentials;
 
