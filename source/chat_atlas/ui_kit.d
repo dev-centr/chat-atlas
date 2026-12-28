@@ -143,7 +143,8 @@ private Sz fixNode(ref NodeStore s, NodeId id, NodeKind parentKind, bool parentS
 Widget ScrollArea_(string key, Widget content) @trusted
 {
     auto sv = ScrollView(content)
-        .scrollOffset(0, scrollOffset(key))
+        .anchorId("scroll:" ~ key)
+        .middleClickScroll(true)
         .clipContent(true)
         .flexGrow(1)
         .width(Length.percent(100))

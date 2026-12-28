@@ -438,6 +438,8 @@ final class GdiBackend : RenderBackend
                 break;
             case DrawOp.ImageBlit:
                 break;
+            case DrawOp.GlassRegion:
+                break;
             }
         }
         while (clipDepth > 1)
@@ -744,7 +746,7 @@ final class Win32HostWindow
         scale = dpiFor(hwnd) / 96.0f;
         gMeasureScale = effectiveScale();
         backend.overlayScale = effectiveScale();
-        backend.overlays = () @trusted { return scrollThumbs(app.dew.ui.store); };
+        backend.overlays = null; // DUI ScrollbarController paints single native scrollbar
         app.dew.backend = backend;
         syncSize();
         SetTimer(hwnd, TIMER_TICK, 500, null);
@@ -1064,9 +1066,8 @@ final class Win32HostWindow
                 ScreenToClient(hwnd, &pt);
                 const eff = effectiveScale();
                 layoutForInput();
-                if (chat_atlas.ui_kit.wheelScroll(app.dew.ui.store, pt.x / eff, pt.y / eff, -delta / 120.0f * 48f))
+                if (app.wheel(wheelEvent(pt.x / eff, pt.y / eff, 0, delta / 120.0f)))
                 {
-                    app.requestRebuild();
                     invalidate();
                 }
             }
