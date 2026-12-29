@@ -15,6 +15,8 @@ import std.utf : toUTF16, toUTF16z;
 
 import dew;
 import dui;
+import dui.window.frame_pacer : Win32FramePacer, WM_APP_FRAME_TICK;
+import dui.window.theme_queue : ThemeTransitionCoordinator;
 import chat_atlas.ui_kit;
 
 private enum UINT WM_RBUTTONUP_ = 0x0205;
@@ -682,6 +684,8 @@ final class Win32HostWindow
     HWND hwnd;
     DuiApp* app;
     GdiBackend backend;
+    Win32FramePacer framePacer;
+    ThemeTransitionCoordinator themeQueue;
     float scale = 1.0f;
     float lastX = -1, lastY = -1;
     bool buttonHeld;
@@ -749,6 +753,25 @@ final class Win32HostWindow
         backend.overlays = null; // DUI ScrollbarController paints single native scrollbar
         app.dew.backend = backend;
         syncSize();
+        framePacer = new Win32FramePacer();
+        framePacer.attach(cast(void*) hwnd);
+        themeQueue = new ThemeTransitionCoordinator(
+            cast(void*) hwnd,
+            (bool targetDark, float lerpMs) @trusted {
+                if (app !is null)
+                {
+                    const float dur = app.anims.reducedMotion ? 0f : lerpMs;
+                    app.theme.setMode(targetDark ? ThemeMode.dark : ThemeMode.light, dur);
+                    app.dew.windowBackground = app.theme.current.colors.windowBackground;
+                }
+                if (onSystemTheme !is null)
+                    onSystemTheme(targetDark);
+                if (framePacer !is null)
+                    framePacer.setActive(true);
+                invalidate();
+            });
+        if (app !is null)
+            themeQueue.setCurrentDark(app.theme.mode == ThemeMode.dark);
         SetTimer(hwnd, TIMER_TICK, 500, null);
         return true;
     }
@@ -978,10 +1001,30 @@ final class Win32HostWindow
 
     package LRESULT handle(UINT msg, WPARAM wp, LPARAM lp) @trusted
     {
+        if (themeQueue !is null && themeQueue.handleWin32Message(msg, cast(size_t) wp, cast(ptrdiff_t) lp))
+            return 0;
         switch (msg)
         {
         case WM_PAINT:
             paint();
+            if (themeQueue !is null && app !is null)
+                themeQueue.updateAnimationState(app.theme.animating);
+            return 0;
+        case WM_APP_FRAME_TICK:
+            if (framePacer !is null)
+                framePacer.acknowledgeTick();
+            if (app !is null)
+            {
+                const bool moreApp = app.tickAnimations();
+                if (app.theme.animating)
+                    app.dew.windowBackground = app.theme.current.colors.windowBackground;
+                if (moreApp || app.hasActiveAnimations())
+                    invalidate();
+                else if (framePacer !is null)
+                    framePacer.setActive(false);
+                if (themeQueue !is null)
+                    themeQueue.updateAnimationState(app.theme.animating);
+            }
             return 0;
         case WM_ERASEBKGND:
             return 1;
@@ -1125,7 +1168,9 @@ final class Win32HostWindow
             }
             return 0;
         case WM_SETTINGCHANGE:
-            if (onSystemTheme !is null)
+            if (themeQueue !is null)
+                themeQueue.handleSystemSettingChange(cast(ptrdiff_t) lp, systemPrefersDark());
+            else if (onSystemTheme !is null)
                 onSystemTheme(systemPrefersDark());
             break;
         case WM_GETMINMAXINFO:
@@ -1139,6 +1184,16 @@ final class Win32HostWindow
             DestroyWindow(hwnd);
             return 0;
         case WM_DESTROY:
+            if (themeQueue !is null)
+            {
+                themeQueue.detach();
+                themeQueue = null;
+            }
+            if (framePacer !is null)
+            {
+                framePacer.stop();
+                framePacer = null;
+            }
             KillTimer(hwnd, TIMER_TICK);
             PostQuitMessage(0);
             return 0;

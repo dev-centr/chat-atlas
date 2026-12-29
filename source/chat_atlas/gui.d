@@ -608,7 +608,6 @@ int launchGui(string initialQuery = "") @trusted
             auto host = new Win32HostWindow(ap);
             host.onSystemTheme = (bool dark) @trusted {
                 sp.isDark = dark;
-                ap.theme.setMode(dark ? ThemeMode.dark : ThemeMode.light);
                 ap.requestRebuild();
                 host.invalidate();
             };
