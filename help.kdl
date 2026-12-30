@@ -33,6 +33,36 @@ command "chat-atlas" {
                 option "--harness=<id>" "Index only one harness connector."
             }
         }
+        topic "tree" {
+            summary "Manage and query the incremental L0-L3 hierarchical summary tree (build, query, show, stale, bench)."
+            dominance "high" {
+                option "--since=<Nd|Nh>" "Limit catalog ingestion window."
+                option "--chunk-size=<N>" "L0 turns per closed L1 chunk (default 6)."
+                option "--beam=<K>" "Beam width for coarse-to-fine descent (default 3)."
+                option "--weak=<T>" "Weak similarity threshold to descend (default 0.08)."
+                option "--strong=<T>" "Strong similarity threshold to stop early (default 0.78)."
+                option "--refresh" "With stale: rewrite only stale parents bottom-up."
+                option "--json" "Emit machine-readable JSON output."
+            }
+        }
+        topic "repo-index" {
+            summary "Incrementally index a multi-repo org workspace into coarse + per-repo vector shards."
+            dominance "high" {
+                option "--org=<name>" "Filter to one org subdirectory under root_dir."
+                option "--max-repos=<N>" "Maximum repos to scan (default 64)."
+                option "--full" "Force full re-index instead of mtime/hash incremental scan."
+                option "--json" "Emit machine-readable JSON output."
+            }
+        }
+        topic "chain-search" {
+            summary "Run 3-stage chained 2-tier search (coarse router -> capped parallel shards -> dedup & pack)."
+            dominance "high" {
+                option "--top-repos=<N>" "Hard fan-out cap for semantic repo picks (default 3)."
+                option "--inbox-repo=<id>" "Pin recently-touched/inbox-referenced repo (repeatable)."
+                option "--token-budget=<N>" "Target token budget for packed citation bundle (default 2000)."
+                option "--json" "Emit machine-readable JSON output."
+            }
+        }
         topic "connectors" {
             summary "List detected local harnesses, chat services, and custom connectors.kdl entries."
         }

@@ -1,10 +1,12 @@
-/// FreeCLI entrypoint for DevCentr Chat Atlas (`search`, `index`, `connectors`, `serve`, `show`, `status`, `gui`).
+/// FreeCLI entrypoint for DevCentr Chat Atlas (`search`, `index`, `tree`, `repo-index`, `chain-search`, `connectors`, `serve`, `show`, `status`, `gui`).
 module app;
 
 import tgc.gcobj;
 
 import std.algorithm : startsWith;
+import std.array : join;
 import std.conv : to;
+import std.datetime.systime : Clock;
 import std.json;
 import std.stdio : stdout, stderr, writeln, writefln;
 import std.string : splitLines, strip;
@@ -21,6 +23,14 @@ Commands:
   gui [--query=...]     Launch the standalone Dew/DUI search interface (default when no args)
   search <query>        Query indexed chats (--mode=hybrid|keyword|semantic, --harness=<id>, --since=<Nd|Nh>, --limit=<N>, --json)
   index                 Incrementally harvest read-only harness logs/DBs (--full, --harness=<id>)
+  tree <sub> [args]     L0-L3 hierarchical summary tree (build | query | show | stale | bench)
+    tree build          [--since=<Nd|Nh>] [--chunk-size=N] [--owner=...] [--open-tail] [--full] [--data-dir=...] [--json]
+    tree query <q>      [--beam=K] [--weak=T] [--strong=T] [--data-dir=...] [--json]
+    tree show <node_id> [--data-dir=...] [--json]
+    tree stale          [--refresh] [--data-dir=...] [--json]
+    tree bench          [--use-store] [--beam=K] [--weak=T] [--strong=T] [--data-dir=...] [--json]
+  repo-index <root_dir> Index multi-repo org workspace into coarse + per-repo shards (--org=..., --max-repos=N, --full, --data-dir=..., --json)
+  chain-search <query>  2-tier chained vector search (--top-repos=N, --inbox-repo=<id>..., --token-budget=N, --data-dir=..., --json)
   connectors            List detected local harnesses, chat services, and custom connectors.kdl entries
   serve                 Run Named Pipe (\\.\pipe\devcentr-chat-atlas-v1) / Unix socket daemon
   show <session_id>     Show messages for a session (--json)
@@ -56,12 +66,42 @@ struct ParsedCliArgs
 {
     bool asJson;
     bool fullIndex;
+    bool refreshStale;
+    bool openTail;
+    bool useStore;
     string modeStr = "hybrid";
     string harness;
+    string dataDir;
+    string org;
+    string owner = "default";
     int sinceDays;
     size_t limit = 20;
+    size_t chunkSize = DefaultChunkSize;
+    size_t beam = 3;
+    double weakThreshold = 0.08;
+    double strongThreshold = 0.78;
+    size_t maxRepos = 64;
+    size_t topRepos = 3;
+    size_t tokenBudget = 2000;
+    string[] inboxRepos;
     bool helpWanted;
     string[] posArgs;
+}
+
+private size_t parseSizeFlag(string s, size_t fallback) @safe
+{
+    try
+        return s.to!size_t;
+    catch (Exception)
+        return fallback;
+}
+
+private double parseDoubleFlag(string s, double fallback) @safe
+{
+    try
+        return s.to!double;
+    catch (Exception)
+        return fallback;
 }
 
 ParsedCliArgs parseCliArgs(string[] rest) @safe
@@ -72,8 +112,14 @@ ParsedCliArgs parseCliArgs(string[] rest) @safe
         auto arg = rest[i];
         if (arg == "--json")
             p.asJson = true;
-        else if (arg == "--full")
+        else if (arg == "--full" || arg == "--force")
             p.fullIndex = true;
+        else if (arg == "--refresh")
+            p.refreshStale = true;
+        else if (arg == "--open-tail")
+            p.openTail = true;
+        else if (arg == "--use-store")
+            p.useStore = true;
         else if (arg == "--help" || arg == "-h")
             p.helpWanted = true;
         else if (arg.startsWith("--mode="))
@@ -84,26 +130,58 @@ ParsedCliArgs parseCliArgs(string[] rest) @safe
             p.harness = arg["--harness=".length .. $];
         else if (arg == "--harness" && i + 1 < rest.length)
             p.harness = rest[++i];
+        else if (arg.startsWith("--data-dir="))
+            p.dataDir = arg["--data-dir=".length .. $];
+        else if (arg == "--data-dir" && i + 1 < rest.length)
+            p.dataDir = rest[++i];
+        else if (arg.startsWith("--org="))
+            p.org = arg["--org=".length .. $];
+        else if (arg == "--org" && i + 1 < rest.length)
+            p.org = rest[++i];
+        else if (arg.startsWith("--owner="))
+            p.owner = arg["--owner=".length .. $];
+        else if (arg == "--owner" && i + 1 < rest.length)
+            p.owner = rest[++i];
         else if (arg.startsWith("--since="))
             p.sinceDays = parseSinceDays(arg["--since=".length .. $]);
         else if (arg == "--since" && i + 1 < rest.length)
             p.sinceDays = parseSinceDays(rest[++i]);
         else if (arg.startsWith("--limit="))
-        {
-            try
-                p.limit = arg["--limit=".length .. $].to!size_t;
-            catch (Exception)
-            {
-            }
-        }
+            p.limit = parseSizeFlag(arg["--limit=".length .. $], p.limit);
         else if ((arg == "--limit" || arg == "-n") && i + 1 < rest.length)
-        {
-            try
-                p.limit = rest[++i].to!size_t;
-            catch (Exception)
-            {
-            }
-        }
+            p.limit = parseSizeFlag(rest[++i], p.limit);
+        else if (arg.startsWith("--chunk-size="))
+            p.chunkSize = parseSizeFlag(arg["--chunk-size=".length .. $], p.chunkSize);
+        else if (arg == "--chunk-size" && i + 1 < rest.length)
+            p.chunkSize = parseSizeFlag(rest[++i], p.chunkSize);
+        else if (arg.startsWith("--beam="))
+            p.beam = parseSizeFlag(arg["--beam=".length .. $], p.beam);
+        else if (arg == "--beam" && i + 1 < rest.length)
+            p.beam = parseSizeFlag(rest[++i], p.beam);
+        else if (arg.startsWith("--weak="))
+            p.weakThreshold = parseDoubleFlag(arg["--weak=".length .. $], p.weakThreshold);
+        else if (arg == "--weak" && i + 1 < rest.length)
+            p.weakThreshold = parseDoubleFlag(rest[++i], p.weakThreshold);
+        else if (arg.startsWith("--strong="))
+            p.strongThreshold = parseDoubleFlag(arg["--strong=".length .. $], p.strongThreshold);
+        else if (arg == "--strong" && i + 1 < rest.length)
+            p.strongThreshold = parseDoubleFlag(rest[++i], p.strongThreshold);
+        else if (arg.startsWith("--max-repos="))
+            p.maxRepos = parseSizeFlag(arg["--max-repos=".length .. $], p.maxRepos);
+        else if (arg == "--max-repos" && i + 1 < rest.length)
+            p.maxRepos = parseSizeFlag(rest[++i], p.maxRepos);
+        else if (arg.startsWith("--top-repos="))
+            p.topRepos = parseSizeFlag(arg["--top-repos=".length .. $], p.topRepos);
+        else if (arg == "--top-repos" && i + 1 < rest.length)
+            p.topRepos = parseSizeFlag(rest[++i], p.topRepos);
+        else if (arg.startsWith("--token-budget="))
+            p.tokenBudget = parseSizeFlag(arg["--token-budget=".length .. $], p.tokenBudget);
+        else if (arg == "--token-budget" && i + 1 < rest.length)
+            p.tokenBudget = parseSizeFlag(rest[++i], p.tokenBudget);
+        else if (arg.startsWith("--inbox-repo="))
+            p.inboxRepos ~= arg["--inbox-repo=".length .. $];
+        else if (arg == "--inbox-repo" && i + 1 < rest.length)
+            p.inboxRepos ~= rest[++i];
         else
             p.posArgs ~= arg;
     }
@@ -127,6 +205,22 @@ version (unittest)
         assert(p.harness == "gemini");
         assert(p.sinceDays == 7);
         assert(p.asJson);
+
+        auto pt = parseCliArgs(["query", "worktree", "--beam", "4", "--weak=0.12", "--strong", "0.85", "--chunk-size=5", "--refresh", "--json"]);
+        assert(pt.posArgs == ["query", "worktree"]);
+        assert(pt.beam == 4);
+        assert(pt.weakThreshold > 0.11 && pt.weakThreshold < 0.13);
+        assert(pt.strongThreshold > 0.84 && pt.strongThreshold < 0.86);
+        assert(pt.chunkSize == 5);
+        assert(pt.refreshStale);
+        assert(pt.asJson);
+
+        auto pr = parseCliArgs(["IPC bug", "--top-repos", "2", "--inbox-repo", "dev-centr/agent-bus", "--inbox-repo=dev-centr/chat-atlas", "--token-budget=1200", "--json"]);
+        assert(pr.posArgs == ["IPC bug"]);
+        assert(pr.topRepos == 2);
+        assert(pr.inboxRepos == ["dev-centr/agent-bus", "dev-centr/chat-atlas"]);
+        assert(pr.tokenBudget == 1200);
+        assert(pr.asJson);
     }
 
     private bool classifyHitRatioTest() @safe
@@ -258,6 +352,229 @@ int main(string[] args)
                 writefln("%s [%s] — %s", s.title, s.harnessLabel, s.sourcePath);
                 foreach (ref m; s.messages)
                     writefln("\n[%s]\n%s", m.role, m.text);
+            }
+            return 0;
+        }
+        if (cmd == "tree")
+        {
+            if (!posArgs.length)
+            {
+                stderr.writeln("Usage: chat-atlas tree <build|query|show|stale|bench> [options]");
+                return 2;
+            }
+            auto sub = posArgs[0];
+            auto subArgs = posArgs.length > 1 ? posArgs[1 .. $] : null;
+            if (sub == "build")
+            {
+                TreeBuildOptions opts;
+                opts.dataDir = parsed.dataDir;
+                opts.chunkSize = parsed.chunkSize;
+                opts.owner = parsed.owner;
+                opts.force = parsed.fullIndex;
+                opts.closeAllChunks = !parsed.openTail;
+                if (sinceDays > 0)
+                    opts.sinceEpoch = Clock.currTime.toUnixTime!long() - cast(long) sinceDays * 86_400L;
+                auto rep = buildTreeFromCatalog(opts);
+                if (asJson)
+                    writeln(buildReportToJson(rep).toPrettyString());
+                else
+                    writefln("Summary tree updated in %s | +%d L0 (%d existing) | L3=%d L2=%d L1=%d L0=%d | open=%d stale=%d refreshed=%d",
+                        rep.storeDir, rep.addedL0, rep.skippedExistingL0,
+                        rep.totalL3, rep.totalL2, rep.totalL1, rep.totalL0,
+                        rep.openChunks, rep.staleCount, rep.refreshedNodes);
+                return 0;
+            }
+            if (sub == "query")
+            {
+                if (!subArgs.length)
+                {
+                    stderr.writeln("Usage: chat-atlas tree query \"<query>\" [--beam K] [--weak T] [--strong T] [--json]");
+                    return 2;
+                }
+                auto store = SummaryTreeStore.load(summaryTreeDirPath(parsed.dataDir));
+                TreeQueryOptions qopts;
+                qopts.beam = parsed.beam;
+                qopts.weakThreshold = parsed.weakThreshold;
+                qopts.strongThreshold = parsed.strongThreshold;
+                auto res = store.query(subArgs.join(" "), qopts);
+                if (asJson)
+                    writeln(treeQueryResultToJson(res).toPrettyString());
+                else
+                {
+                    writefln("Query: %s | scored=%d chars=%d (~%d tokens) latency=%.2fms",
+                        res.query, res.nodesScored, res.charsRead, (res.charsRead + 3) / 4, res.latencyMs);
+                    foreach (i, ref pth; res.paths)
+                    {
+                        writefln("\nPath %d [%.3f, stop=%s]:", i + 1, pth.finalScore, pth.stoppedReason);
+                        foreach (ref st; pth.steps)
+                            writefln("  L%d [%.3f] (%s) %s — %s", st.level, st.score, st.decision, st.nodeId, st.excerpt);
+                    }
+                }
+                return 0;
+            }
+            if (sub == "show")
+            {
+                if (!subArgs.length)
+                {
+                    stderr.writeln("Usage: chat-atlas tree show <node_id> [--json]");
+                    return 2;
+                }
+                auto store = SummaryTreeStore.load(summaryTreeDirPath(parsed.dataDir));
+                auto np = store.findNode(subArgs[0]);
+                if (np is null)
+                {
+                    stderr.writefln("Node not found: %s", subArgs[0]);
+                    return 1;
+                }
+                if (asJson)
+                {
+                    auto j = nodeToJson(*np);
+                    JSONValue leaves = JSONValue.emptyArray;
+                    if (np.level > 0)
+                        foreach (ref lf; store.collectLeaves(np.id, 16))
+                            leaves.array ~= nodeToJson(lf);
+                    j["raw_leaves"] = leaves;
+                    writeln(j.toPrettyString());
+                }
+                else
+                {
+                    writefln("%s [L%d | stale=%s | %s / %s | %s..%s]",
+                        np.id, np.level, np.stale ? "yes" : "no", np.repoId, np.topic,
+                        formatDateUtc(np.sourceSpan.firstTs), formatDateUtc(np.sourceSpan.lastTs));
+                    writeln(np.text);
+                    if (np.childIds.length)
+                        writefln("children: %s", np.childIds.join(", "));
+                    if (np.identifiers.length)
+                        writefln("identifiers: %s", np.identifiers.join(", "));
+                }
+                return 0;
+            }
+            if (sub == "stale")
+            {
+                auto store = SummaryTreeStore.load(summaryTreeDirPath(parsed.dataDir));
+                if (parsed.refreshStale)
+                {
+                    auto rrep = store.refreshStaleNodes(false);
+                    store.save();
+                    if (asJson)
+                        writeln(refreshReportToJson(rrep).toPrettyString());
+                    else
+                        writefln("Refreshed L1=%d L2=%d L3=%d (skipped %d clean)",
+                            rrep.refreshedL1, rrep.refreshedL2, rrep.refreshedL3, rrep.skippedClean);
+                }
+                else
+                {
+                    SummaryNode[] staleNodes;
+                    foreach (ref n; store.nodes)
+                        if (n.stale)
+                            staleNodes ~= n;
+                    if (asJson)
+                    {
+                        JSONValue j;
+                        j["stale_count"] = cast(long) staleNodes.length;
+                        JSONValue arr = JSONValue.emptyArray;
+                        foreach (ref n; staleNodes)
+                            arr.array ~= nodeToJson(n);
+                        j["nodes"] = arr;
+                        writeln(j.toPrettyString());
+                    }
+                    else
+                    {
+                        writefln("Stale nodes: %d", staleNodes.length);
+                        foreach (ref n; staleNodes)
+                            writefln("  L%d %s (%s / %s)", n.level, n.id, n.repoId, n.topic);
+                    }
+                }
+                return 0;
+            }
+            if (sub == "bench")
+            {
+                BenchmarkCase[] cases;
+                SummaryTreeStore store;
+                if (parsed.useStore)
+                {
+                    store = SummaryTreeStore.load(summaryTreeDirPath(parsed.dataDir));
+                    // Synthesize generic self-queries from stored L0 nodes when benchmarking live store
+                    size_t added;
+                    foreach (ref n; store.nodes)
+                    {
+                        if (n.level == 0 && n.identifiers.length && added < 12)
+                        {
+                            auto tok = n.identifiers[0];
+                            cases ~= BenchmarkCase("live-" ~ (added + 1).to!string,
+                                n.topic ~ " " ~ tok, [tok], 0, "live");
+                            added++;
+                        }
+                    }
+                }
+                else
+                {
+                    store = buildFixtureTree("", cases);
+                }
+                TreeQueryOptions qopts;
+                qopts.beam = parsed.beam;
+                qopts.weakThreshold = parsed.weakThreshold;
+                qopts.strongThreshold = parsed.strongThreshold;
+                auto brep = runTreeBenchmark(store, cases, qopts);
+                if (asJson)
+                    writeln(benchmarkReportToJson(brep).toPrettyString());
+                else
+                {
+                    writefln("Summary Tree Benchmark (L3=%d L2=%d L1=%d L0=%d, cases=%d, beam=%d)",
+                        brep.nodeCountL3, brep.nodeCountL2, brep.nodeCountL1, brep.nodeCountL0,
+                        cases.length, brep.beam);
+                    foreach (m; [brep.layered, brep.flatL1, brep.flatL0])
+                        writefln("  %-14s recall=%.2f top1=%.2f avg_chars=%.0f avg_tokens=%.0f scored=%.1f latency=%.2fms",
+                            m.strategy, m.recallAtK, m.top1Accuracy, m.avgCharsRead, m.avgTokensRead,
+                            m.avgNodesScored, m.avgLatencyMs);
+                }
+                return 0;
+            }
+            stderr.writefln("Unknown tree subcommand '%s'. Expected build|query|show|stale|bench.", sub);
+            return 2;
+        }
+        if (cmd == "repo-index")
+        {
+            if (!posArgs.length)
+            {
+                stderr.writeln("Usage: chat-atlas repo-index <root_dir> [--org=...] [--max-repos=N] [--full] [--json]");
+                return 2;
+            }
+            RepoIndexOptions opts;
+            opts.dataDir = parsed.dataDir;
+            opts.org = parsed.org;
+            opts.maxRepos = parsed.maxRepos;
+            opts.force = parsed.fullIndex;
+            auto rep = indexOrgWorkspace(posArgs[0], opts);
+            if (asJson)
+                writeln(repoIndexReportToJson(rep).toPrettyString());
+            else
+                writefln("Indexed %d/%d repos (%d skipped clean), %d files, %d chunks in %s",
+                    rep.reposIndexed, rep.reposDiscovered, rep.reposSkippedClean,
+                    rep.filesIndexed, rep.chunksIndexed, rep.indexDir);
+            return 0;
+        }
+        if (cmd == "chain-search")
+        {
+            if (!posArgs.length)
+            {
+                stderr.writeln("Usage: chat-atlas chain-search \"<query>\" [--top-repos=N] [--inbox-repo=<id>...] [--token-budget=N] [--json]");
+                return 2;
+            }
+            ChainSearchOptions opts;
+            opts.dataDir = parsed.dataDir;
+            opts.topRepos = parsed.topRepos;
+            opts.inboxRepos = parsed.inboxRepos;
+            opts.tokenBudget = parsed.tokenBudget;
+            auto res = chainSearch(posArgs.join(" "), opts);
+            if (asJson)
+                writeln(chainSearchResultToJson(res).toPrettyString());
+            else
+            {
+                writeln(res.bundle);
+                writefln("Stats: shards=%d queried / %d skipped | raw=%d | deduped_summaries=%d | tokens~%d/%d | %.2fms",
+                    res.shardsQueried, res.shardsSkipped, res.rawHitCount,
+                    res.dedupedSummariesDropped, res.tokensUsedEst, res.tokenBudget, res.latencyMs);
             }
             return 0;
         }

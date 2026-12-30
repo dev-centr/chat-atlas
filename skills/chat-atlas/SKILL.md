@@ -20,4 +20,11 @@ chat-atlas show "<session_id>" --json
 chat-atlas index --json
 chat-atlas status --json
 chat-atlas connectors --json
+chat-atlas tree build --chunk-size 6 --json
+chat-atlas tree query "<query>" --beam 3 --weak 0.08 --strong 0.78 --json
+chat-atlas tree show "<node_id>" --json
+chat-atlas tree stale --refresh --json
+chat-atlas tree bench --json
+chat-atlas repo-index "<root_dir>" --org "<org>" --max-repos 64 --json
+chat-atlas chain-search "<query>" --top-repos 3 --inbox-repo "<org/repo>" --token-budget 2000 --json
 ```
