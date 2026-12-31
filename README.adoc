@@ -1,9 +1,22 @@
 = DevCentr Chat Atlas
 :toc:
 
-Cross-platform hybrid keyword (SQLite FTS5 BM25) and two-tier chained dense vector search (`coarse.hybridvs` -> per-harness `shards/*.hybridvs`) across local AI agent harnesses and chat service exports.
+Fast search and automatic summary trees across all your local AI coding chats, exported transcripts, and project repositories.
 
 image::https://raw.githubusercontent.com/dev-centr/chat-atlas/main/docs/architecture.svg[Chat Atlas two-tier chained vector and FTS5 architecture diagram]
+
+== In Plain English
+
+Every AI coding tool and web chat stores its history in a different place. Over months, old decisions get buried under thousands of messages.
+
+Chat Atlas reads all of those local histories without modifying them and makes them searchable from one app or command line. It also builds automatic *summary trees* so long conversations stay easy to browse from high-level topics down to exact quotes, and routes searches to only the relevant project repositories instead of scanning every folder at once.
+
+== How It Works (Technical)
+
+Cross-platform hybrid keyword (SQLite FTS5 BM25) and two-tier chained dense vector search (`coarse.hybridvs` -> per-harness `shards/*.hybridvs`) across local AI agent harnesses and chat service exports, extended with:
+
+* **Hierarchical Summary Tree (`source/chat_atlas/summary_tree.d`):** Incremental append-only L0–L3 rollups (`nodes.json` + `embeddings.hybridvs`) with lazy chunk closing, stale ancestor propagation, exact-identifier preservation, dated contradiction retention, and coarse-to-fine descent retrieval.
+* **Multi-Repo Chained Router (`source/chat_atlas/repo_router.d`):** Stage 1 coarse routing (`coarse_repos.hybridvs`) -> Stage 2 capped parallel fan-out across matched per-repo shards (`shards/<repo_slug>.hybridvs`) plus explicit `--inbox-repo` pins -> Stage 3 coarse-to-fine deduplication and token-budgeted packing.
 
 == Supported Connectors
 
@@ -18,6 +31,10 @@ Drive Chat Atlas directly from local coding harnesses via CLI `--json` and `skil
 ----
 chat-atlas index --json
 chat-atlas search "vibrato mismatch button cog" --since 14d --mode hybrid --limit 10 --json
+chat-atlas tree build --since 14d --chunk-size 6 --json
+chat-atlas tree query "worktree layout" --beam 3 --json
+chat-atlas repo-index Z:\code\github.com\dev-centr --org dev-centr --json
+chat-atlas chain-search "IPC timeout" --top-repos 3 --token-budget 2000 --json
 chat-atlas show "<session_id>" --json
 chat-atlas connectors --json
 chat-atlas serve          # \\.\pipe\devcentr-chat-atlas-v1 (Windows) / chat-atlas.sock (POSIX)

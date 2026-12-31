@@ -1,5 +1,5 @@
 name "chat-atlas"
-description "Hybrid FTS5 + chained vector search across AI coding harnesses and chat services"
+description "Fast search and automatic summary trees across all your local AI coding chats, exported transcripts, and project repositories"
 authors "DevCentr contributors"
 copyright "Copyright © 2026, DevCentr contributors"
 license "BSL-1.0"
