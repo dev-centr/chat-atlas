@@ -2,6 +2,8 @@
 
 == Unreleased
 
+* Bumped the DUI pin to `0.8.20` so app borders stay untinted by default.
+
 * Accent and destructive buttons use the quieter tinted DUI action style, so dark mode no longer inverts them to a high-contrast block.
 
 * A Chat Atlas command started from a file manager shows a notice window with the command output. The notice names the window `DevCentr Chat Atlas` and does not open it. `serve` keeps running after the notice is closed.
