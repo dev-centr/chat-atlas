@@ -13,6 +13,8 @@ import std.string : splitLines, strip;
 
 import chat_atlas;
 import chat_atlas.console_attach;
+import dui.cli_launch : CliLaunchSpec;
+import dui.window.cli_launch_window : runCliWithLaunchWindow, runServiceWithLaunchWindow;
 
 private enum string helpText = `chat-atlas — Hybrid FTS5 + two-tier chained vector search across AI harnesses & chat services
 
@@ -235,6 +237,23 @@ version (unittest)
 }
 
 int main(string[] args)
+    {
+        attachParentConsoleIfAny();
+
+        if (args.length <= 1)
+            return launchGui();
+        if (args[1] == "gui")
+            return runChatAtlasCli(args);
+
+        CliLaunchSpec spec;
+        spec.toolName = "Chat Atlas";
+        spec.designatedGuiTitle = "DevCentr Chat Atlas";
+        if (args[1] == "serve")
+            return runServiceWithLaunchWindow(spec, () => runChatAtlasCli(args));
+        return runCliWithLaunchWindow(spec, () => runChatAtlasCli(args));
+    }
+
+int runChatAtlasCli(string[] args)
     {
         attachParentConsoleIfAny();
 
