@@ -2,6 +2,8 @@
 
 == Unreleased
 
+* Hovering clickable controls now shows the hand cursor.
+
 * Bumped the DUI pin to `0.8.20` so app borders stay untinted by default.
 
 * Accent and destructive buttons use the quieter tinted DUI action style, so dark mode no longer inverts them to a high-contrast block.
