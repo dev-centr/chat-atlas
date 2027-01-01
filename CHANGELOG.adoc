@@ -3,6 +3,7 @@
 == Unreleased
 
 * A Chat Atlas command started from a file manager shows a notice window with the command output. The notice names the window `DevCentr Chat Atlas` and does not open it. `serve` keeps running after the notice is closed.
+* The notice stays open after the command exits, with the captured output still readable.
 
 * Made `chat-atlas serve` a singleton: a second daemon exits after pinging the live Named Pipe / Unix socket, and Windows holds `Local\DevCentr.ChatAtlas.Serve` plus `FILE_FLAG_FIRST_PIPE_INSTANCE` so two `serve` processes can no longer share `\\.\pipe\devcentr-chat-atlas-v1`.
 
