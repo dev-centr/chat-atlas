@@ -5,7 +5,7 @@ copyright "Copyright © 2026, DevCentr contributors"
 license "BSL-1.0"
 version "0.1.5"
 
-dependency "dui" repository="git+https://github.com/dlang-supplemental/dui.git" version="85d22e355e6cb573d0178d89941fbc1efe15c79e"
+dependency "dui" repository="git+https://github.com/dlang-supplemental/dui.git" version="f27861ceea44836e4c2754a7b7c6c1a09f53482c"
 dependency "dew" version="~>0.1.31"
 dependency "app-essentials" version="~>0.2.0"
 dependency "vector-store-dlang" repository="git+https://github.com/dlang-supplemental/vector-store-dlang.git" version="d1f6f5e878b943b2eff83e48ad7d761d971d5203"
