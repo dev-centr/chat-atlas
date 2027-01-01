@@ -32,7 +32,7 @@ Commands:
   repo-index <root_dir> Index multi-repo org workspace into coarse + per-repo shards (--org=..., --max-repos=N, --full, --data-dir=..., --json)
   chain-search <query>  2-tier chained vector search (--top-repos=N, --inbox-repo=<id>..., --token-budget=N, --data-dir=..., --json)
   connectors            List detected local harnesses, chat services, and custom connectors.kdl entries
-  serve                 Run Named Pipe (\\.\pipe\devcentr-chat-atlas-v1) / Unix socket daemon
+  serve                 Run Named Pipe (\\.\pipe\devcentr-chat-atlas-v1) / Unix socket daemon (one instance)
   show <session_id>     Show messages for a session (--json)
   status                Show catalog statistics and shard counts (--json)
 

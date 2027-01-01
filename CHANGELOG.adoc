@@ -2,6 +2,8 @@
 
 == Unreleased
 
+* Made `chat-atlas serve` a singleton: a second daemon exits after pinging the live Named Pipe / Unix socket, and Windows holds `Local\DevCentr.ChatAtlas.Serve` plus `FILE_FLAG_FIRST_PIPE_INSTANCE` so two `serve` processes can no longer share `\\.\pipe\devcentr-chat-atlas-v1`.
+
 * Bumped the DUB pins to `dui` `~>0.8.15` and `dew` `~>0.1.31`.
 
 * Added incremental append-only L0–L3 hierarchical summary tree (`source/chat_atlas/summary_tree.d`) with plain-file `nodes.json` + `embeddings.hybridvs` sidecar, lazy chunk rollup, immutable L0 leaves, upward `stale` propagation, bottom-up refresh of stale parents only, verbatim exact-identifier preservation, dated contradiction retention, coarse-to-fine descent retrieval returning full traversal paths, and a reproducible benchmark comparing layered descent against flat L1 and flat L0.

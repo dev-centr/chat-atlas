@@ -22,6 +22,88 @@ string unixSocketPath() @trusted
     return buildPath(chatAtlasDataDir(), "chat-atlas.sock");
 }
 
+/// True when a live `chat-atlas serve` already answers ping on the IPC endpoint.
+bool serveAlreadyRunning() @trusted
+{
+    JSONValue req;
+    req["method"] = "ping";
+    return sendIpcRequest(req, 400).length > 0;
+}
+
+version (Windows)
+{
+    import core.sys.windows.windows;
+
+    private enum DWORD ERROR_ALREADY_EXISTS_ = 183;
+    private __gshared HANDLE serveMutex = null;
+
+    extern (Windows) nothrow
+    {
+        HANDLE CreateMutexW(LPSECURITY_ATTRIBUTES, BOOL, LPCWSTR);
+    }
+
+    /// Claim the per-user serve mutex. False means another daemon already owns it.
+    bool claimServeSingleton() @trusted
+    {
+        import std.utf : toUTF16z;
+
+        if (serveAlreadyRunning())
+            return false;
+        auto name = "Local\\DevCentr.ChatAtlas.Serve".toUTF16z;
+        serveMutex = CreateMutexW(null, TRUE, name);
+        if (serveMutex is null || serveMutex == INVALID_HANDLE_VALUE)
+            return false;
+        if (GetLastError() == ERROR_ALREADY_EXISTS_)
+        {
+            CloseHandle(serveMutex);
+            serveMutex = null;
+            return false;
+        }
+        return true;
+    }
+}
+else
+{
+    private __gshared int serveLockFd = -1;
+
+    bool claimServeSingleton() @trusted
+    {
+        import core.sys.posix.fcntl : open, O_CREAT, O_RDWR;
+        import core.sys.posix.unistd : close;
+        import std.conv : octal;
+        import std.string : toStringz;
+
+        auto dir = chatAtlasDataDir();
+        if (!exists(dir))
+            mkdirRecurse(dir);
+        if (serveAlreadyRunning())
+            return false;
+
+        auto lockPath = buildPath(dir, "chat-atlas-serve.lock");
+        serveLockFd = open(lockPath.toStringz, O_CREAT | O_RDWR, octal!644);
+        if (serveLockFd < 0)
+            return false;
+        if (flock(serveLockFd, LOCK_EX | LOCK_NB) != 0)
+        {
+            close(serveLockFd);
+            serveLockFd = -1;
+            return false;
+        }
+        return true;
+    }
+
+    private enum LOCK_EX = 2;
+    private enum LOCK_NB = 4;
+    extern (C) int flock(int, int) nothrow @nogc;
+}
+
+private int serveAlreadyRunningExit() @trusted
+{
+    import std.stdio : writeln;
+    writeln("chat-atlas serve is already running");
+    return 0;
+}
+
 private JSONValue handleRequestJson(const(char)[] rawLine, out bool shouldStop) @trusted
 {
     shouldStop = false;
@@ -136,6 +218,7 @@ version (Windows)
     private enum DWORD PIPE_READMODE_BYTE_ = 0x00000000;
     private enum DWORD PIPE_WAIT_ = 0x00000000;
     private enum DWORD PIPE_UNLIMITED_INSTANCES_ = 255;
+    private enum DWORD FILE_FLAG_FIRST_PIPE_INSTANCE_ = 0x00080000;
     private enum DWORD ERROR_PIPE_CONNECTED_ = 535;
     private enum DWORD ERROR_PIPE_BUSY_ = 231;
 
@@ -152,13 +235,20 @@ version (Windows)
     {
         import std.utf : toUTF16z;
 
+        if (!claimServeSingleton())
+            return serveAlreadyRunningExit();
+
         auto wpipe = pipeName.toUTF16z;
         bool stopRequested;
+        bool firstPipe = true;
         while (!stopRequested)
         {
+            DWORD openMode = PIPE_ACCESS_DUPLEX_;
+            if (firstPipe)
+                openMode |= FILE_FLAG_FIRST_PIPE_INSTANCE_;
             auto hPipe = CreateNamedPipeW(
                 wpipe,
-                PIPE_ACCESS_DUPLEX_,
+                openMode,
                 PIPE_TYPE_BYTE_ | PIPE_READMODE_BYTE_ | PIPE_WAIT_,
                 PIPE_UNLIMITED_INSTANCES_,
                 65536,
@@ -166,6 +256,7 @@ version (Windows)
                 0,
                 null
             );
+            firstPipe = false;
             if (hPipe == INVALID_HANDLE_VALUE)
                 return 1;
 
@@ -281,6 +372,9 @@ else
 
     int runIpcServer() @trusted
     {
+        if (!claimServeSingleton())
+            return serveAlreadyRunningExit();
+
         auto sockPath = unixSocketPath();
         auto dir = dirName(sockPath);
         if (!exists(dir))

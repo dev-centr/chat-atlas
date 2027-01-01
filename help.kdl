@@ -67,7 +67,7 @@ command "chat-atlas" {
             summary "List detected local harnesses, chat services, and custom connectors.kdl entries."
         }
         topic "serve" {
-            summary "Run the Named Pipe (\\\\.\\pipe\\devcentr-chat-atlas-v1) / Unix socket IPC daemon."
+            summary "Run the Named Pipe (\\\\.\\pipe\\devcentr-chat-atlas-v1) / Unix socket IPC daemon. Only one serve process stays up; a second start exits."
         }
         topic "show" {
             summary "Print a session's messages and citation metadata by session id."

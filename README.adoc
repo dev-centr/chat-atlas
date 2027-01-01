@@ -37,7 +37,7 @@ chat-atlas repo-index Z:\code\github.com\dev-centr --org dev-centr --json
 chat-atlas chain-search "IPC timeout" --top-repos 3 --token-budget 2000 --json
 chat-atlas show "<session_id>" --json
 chat-atlas connectors --json
-chat-atlas serve          # \\.\pipe\devcentr-chat-atlas-v1 (Windows) / chat-atlas.sock (POSIX)
+chat-atlas serve          # \\.\pipe\devcentr-chat-atlas-v1 (Windows) / chat-atlas.sock (POSIX); one daemon
 chat-atlas gui            # Standalone Dew/DUI + tgc desktop UI
 ----
 
