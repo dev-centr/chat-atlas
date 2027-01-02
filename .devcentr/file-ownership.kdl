@@ -1,0 +1,18 @@
+catalog "file-ownership" version="1" {
+    owner "dev-centr/chat-atlas" {
+        repository "https://github.com/dev-centr/chat-atlas"
+        glyph "search"
+        file "help.kdl" {
+            scope "sole"
+            role "Canonical ProHelp schema for the chatsearch CLI (ChatSearch)."
+        }
+        file "installer.kdl" {
+            scope "sole"
+            role "Ibex installer manifest for ChatSearch registering chatsearch, chat-search, and chat-atlas shims."
+        }
+        file "tools/make-icon.ps1" {
+            scope "sole"
+            role "Icon build script rendering chatsearch-glyph/mark SVGs into chatsearch.ico and app.res."
+        }
+    }
+}
