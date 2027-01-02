@@ -21,10 +21,43 @@ import dui.window.theme_queue : ThemeTransitionCoordinator;
 import chat_atlas.ui_kit;
 
 /// Shared single-instance identifiers and activation message for the Chat Atlas GUI.
+/// Scoped to the exact version string so different versions may run side by side.
 enum string chatAtlasWindowClass = "DesktopToolingChatAtlasWnd";
 enum string chatAtlasGuiMutex = `Local\DevCentr.ChatAtlas.Gui`;
 enum UINT WM_APP_ACTIVATE_INSTANCE = WM_APP + 2;
 enum size_t chatAtlasCopyDataTag = 0x4341544C; // "CATL"
+
+string chatAtlasSanitizeVersion(string appVersion) @safe pure nothrow
+{
+    import std.string : strip;
+
+    const trimmed = appVersion.strip;
+    if (!trimmed.length)
+        return null;
+    char[] buf;
+    buf.reserve(trimmed.length);
+    foreach (char c; trimmed)
+    {
+        const bool ok = (c >= 'A' && c <= 'Z')
+            || (c >= 'a' && c <= 'z')
+            || (c >= '0' && c <= '9')
+            || c == '.' || c == '_' || c == '+' || c == '-';
+        buf ~= ok ? c : '_';
+    }
+    return buf.idup;
+}
+
+string chatAtlasVersionedMutex(string appVersion) @safe pure nothrow
+{
+    const tok = chatAtlasSanitizeVersion(appVersion);
+    return tok.length ? (chatAtlasGuiMutex ~ ".v" ~ tok) : chatAtlasGuiMutex;
+}
+
+string chatAtlasVersionedWindowClass(string appVersion) @safe pure nothrow
+{
+    const tok = chatAtlasSanitizeVersion(appVersion);
+    return tok.length ? (chatAtlasWindowClass ~ "_v" ~ tok) : chatAtlasWindowClass;
+}
 
 private enum UINT WM_RBUTTONUP_ = 0x0205;
 private enum UINT WM_CONTEXTMENU_ = 0x007B;
@@ -723,8 +756,9 @@ final class Win32HostWindow
         return scale * z;
     }
 
-    bool create(string title, float logicalW = 1180, float logicalH = 760) @trusted
+    bool create(string title, float logicalW = 1180, float logicalH = 760, string appVersion = null) @trusted
     {
+        const effClass = chatAtlasVersionedWindowClass(appVersion);
         auto u32 = LoadLibraryW("user32.dll"w.ptr);
         if (u32 !is null)
         {
@@ -743,7 +777,7 @@ final class Win32HostWindow
         wc.hCursor = LoadCursorW(null, IDC_ARROW);
         wc.hIcon = LoadIconW(null, IDI_APPLICATION);
         wc.hIconSm = wc.hIcon;
-        wc.lpszClassName = chatAtlasWindowClass.toUTF16z;
+        wc.lpszClassName = effClass.toUTF16z;
         RegisterClassExW(&wc);
 
         const sysScale = 1.0f;
@@ -753,7 +787,7 @@ final class Win32HostWindow
         const wh = min(cast(int)(logicalH * sysScale), wa.bottom - wa.top);
         const x = wa.left + (wa.right - wa.left - ww) / 2;
         const y = wa.top + (wa.bottom - wa.top - wh) / 2;
-        hwnd = CreateWindowExW(0, chatAtlasWindowClass.toUTF16z, title.toUTF16z, WS_OVERLAPPEDWINDOW,
+        hwnd = CreateWindowExW(0, effClass.toUTF16z, title.toUTF16z, WS_OVERLAPPEDWINDOW,
             x, y, ww, wh, null, null, hInst, null);
         if (hwnd is null)
             return false;

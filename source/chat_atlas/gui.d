@@ -989,8 +989,8 @@ int launchGui(string initialQuery = "") @trusted
             import dui.window.single_instance : acquireSingleInstance, bringWindowToForegroundAndPulse;
 
             auto singleGuard = acquireSingleInstance(
-                chatAtlasGuiMutex,
-                chatAtlasWindowClass,
+                chatAtlasVersionedMutex(atlasVersion),
+                chatAtlasVersionedWindowClass(atlasVersion),
                 WM_APP_ACTIVATE_INSTANCE,
                 initialQuery,
                 chatAtlasCopyDataTag);
@@ -1059,7 +1059,7 @@ int launchGui(string initialQuery = "") @trusted
                 }
                 return false;
             };
-            if (!host.create("DevCentr Chat Atlas", 1220, 780))
+            if (!host.create("DevCentr Chat Atlas", 1220, 780, atlasVersion))
                 return 1;
             host.show();
             return host.run();
