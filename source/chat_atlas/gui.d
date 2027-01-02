@@ -986,6 +986,18 @@ int launchGui(string initialQuery = "") @trusted
         version (ChatAtlasWindowed)
         {
             import chat_atlas.win32_host;
+            import dui.window.single_instance : acquireSingleInstance, bringWindowToForegroundAndPulse;
+
+            auto singleGuard = acquireSingleInstance(
+                chatAtlasGuiMutex,
+                chatAtlasWindowClass,
+                WM_APP_ACTIVATE_INSTANCE,
+                initialQuery,
+                chatAtlasCopyDataTag);
+            if (singleGuard.alreadyRunning)
+                return 0;
+            scope (exit)
+                singleGuard.release();
 
             GuiState st;
             st.queryText = initialQuery;
@@ -1020,6 +1032,17 @@ int launchGui(string initialQuery = "") @trusted
                 sp.isDark = dark;
                 ap.requestRebuild();
                 host.invalidate();
+            };
+            host.onLaunchQuery = (string query) @trusted {
+                sp.queryText = query;
+                sp.screen = Screen.search;
+                refreshData(*sp, true);
+                sp.tick = sp.tick.value + 1;
+                ap.requestRebuild();
+                host.invalidate();
+            };
+            host.onActivateInstance = () @trusted {
+                bringWindowToForegroundAndPulse(cast(void*) host.hwnd, ap.theme.current.colors.accent);
             };
             host.onKeyPre = (KeyEvent ev) @safe {
                 if (ev.phase == KeyPhase.Down && ev.key == "Enter" && (sp.screen == Screen.search || sp.screen == Screen.tree))

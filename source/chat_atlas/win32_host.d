@@ -16,12 +16,20 @@ import std.utf : toUTF16, toUTF16z;
 import dew;
 import dui;
 import dui.window.frame_pacer : Win32FramePacer, WM_APP_FRAME_TICK;
+import dui.window.single_instance : bringWindowToForegroundAndPulse;
 import dui.window.theme_queue : ThemeTransitionCoordinator;
 import chat_atlas.ui_kit;
+
+/// Shared single-instance identifiers and activation message for the Chat Atlas GUI.
+enum string chatAtlasWindowClass = "DesktopToolingChatAtlasWnd";
+enum string chatAtlasGuiMutex = `Local\DevCentr.ChatAtlas.Gui`;
+enum UINT WM_APP_ACTIVATE_INSTANCE = WM_APP + 2;
+enum size_t chatAtlasCopyDataTag = 0x4341544C; // "CATL"
 
 private enum UINT WM_RBUTTONUP_ = 0x0205;
 private enum UINT WM_CONTEXTMENU_ = 0x007B;
 private enum UINT WM_DPICHANGED_ = 0x02E0;
+private enum UINT WM_COPYDATA_ = 0x004A;
 private enum UINT WM_APP_RUNQUEUE = WM_APP + 1;
 private enum UINT_PTR TIMER_ANIM = 1;
 private enum UINT_PTR TIMER_TICK = 2;
@@ -698,6 +706,8 @@ final class Win32HostWindow
     bool delegate(KeyEvent) @safe onKeyPre;
     void delegate() onTick;
     void delegate(bool dark) onSystemTheme;
+    void delegate() onActivateInstance;
+    void delegate(string query) onLaunchQuery;
 
     this(DuiApp* appPtr) @trusted
     {
@@ -733,7 +743,7 @@ final class Win32HostWindow
         wc.hCursor = LoadCursorW(null, IDC_ARROW);
         wc.hIcon = LoadIconW(null, IDI_APPLICATION);
         wc.hIconSm = wc.hIcon;
-        wc.lpszClassName = "DesktopToolingChatAtlasWnd"w.ptr;
+        wc.lpszClassName = chatAtlasWindowClass.toUTF16z;
         RegisterClassExW(&wc);
 
         const sysScale = 1.0f;
@@ -743,7 +753,7 @@ final class Win32HostWindow
         const wh = min(cast(int)(logicalH * sysScale), wa.bottom - wa.top);
         const x = wa.left + (wa.right - wa.left - ww) / 2;
         const y = wa.top + (wa.bottom - wa.top - wh) / 2;
-        hwnd = CreateWindowExW(0, "DesktopToolingChatAtlasWnd"w.ptr, title.toUTF16z, WS_OVERLAPPEDWINDOW,
+        hwnd = CreateWindowExW(0, chatAtlasWindowClass.toUTF16z, title.toUTF16z, WS_OVERLAPPEDWINDOW,
             x, y, ww, wh, null, null, hInst, null);
         if (hwnd is null)
             return false;
@@ -1193,6 +1203,25 @@ final class Win32HostWindow
                 invalidate();
             }
             return 0;
+        case WM_COPYDATA_:
+            if (onLaunchQuery !is null && lp != 0)
+            {
+                auto cds = cast(const(COPYDATASTRUCT)*) lp;
+                if (cds.dwData == chatAtlasCopyDataTag && cds.cbData > 0 && cds.lpData !is null)
+                {
+                    auto payload = (cast(const(char)*) cds.lpData)[0 .. cds.cbData].idup;
+                    onLaunchQuery(payload);
+                    return 1;
+                }
+            }
+            return 0;
+        case WM_APP_ACTIVATE_INSTANCE:
+            if (onActivateInstance !is null)
+                onActivateInstance();
+            else
+                bringWindowToForegroundAndPulse(cast(void*) hwnd,
+                    app !is null ? app.theme.current.colors.accent : ColorRgba(56, 189, 248, 255));
+            return 1;
         case WM_SETTINGCHANGE:
             if (themeQueue !is null)
                 themeQueue.handleSystemSettingChange(cast(ptrdiff_t) lp, systemPrefersDark());
