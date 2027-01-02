@@ -1,0 +1,6 @@
+updates {
+    channel "stable"
+    repo "dev-centr/chat-atlas"
+    feed "https://github.com/dev-centr/chat-atlas/releases/latest/download/latest.json"
+    winget-id "DevCentr.ChatAtlas"
+}

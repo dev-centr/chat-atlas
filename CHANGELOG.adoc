@@ -2,6 +2,7 @@
 
 == Unreleased
 
+* Bundled App Updater feed config so the suite updater can check this app without a client-supplied feed URL.
 * Uses app-essentials 0.3.2, so launch asks the suite App Updater and Check for updates talks to that service when it is running.
 * Hovering clickable controls now shows the hand cursor.
 
