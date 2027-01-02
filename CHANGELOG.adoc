@@ -2,6 +2,7 @@
 
 == Unreleased
 
+* Uses app-essentials 0.3.2, so launch asks the suite App Updater and Check for updates talks to that service when it is running.
 * Hovering clickable controls now shows the hand cursor.
 
 * Bumped the DUI pin to `0.8.20` so app borders stay untinted by default.

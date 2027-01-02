@@ -7,7 +7,7 @@ version "0.1.5"
 
 dependency "dui" repository="git+https://github.com/dlang-supplemental/dui.git" version="c749a947e72ecc3369a2a5e29bdaf875ce8b66ad"
 dependency "dew" version="~>0.1.31"
-dependency "app-essentials" version="~>0.2.0"
+dependency "app-essentials" version="~>0.3.2"
 dependency "vector-store-dlang" repository="git+https://github.com/dlang-supplemental/vector-store-dlang.git" version="d1f6f5e878b943b2eff83e48ad7d761d971d5203"
 dependency "tgc" version="~>0.2.0"
 
