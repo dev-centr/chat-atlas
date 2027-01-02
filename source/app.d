@@ -35,6 +35,7 @@ Commands:
   chain-search <query>  2-tier chained vector search (--top-repos=N, --inbox-repo=<id>..., --token-budget=N, --data-dir=..., --json)
   connectors            List detected local harnesses, chat services, and custom connectors.kdl entries
   serve                 Run Named Pipe (\\.\pipe\devcentr-chat-atlas-v1) / Unix socket daemon (one instance)
+  register-search       Register ChatSearch as a FreeCLI UniSearch handler (search chat, search agent chat)
   show <session_id>     Show messages for a session (--json)
   status                Show catalog statistics and shard counts (--json)
 
@@ -595,6 +596,48 @@ int runChatAtlasCli(string[] args)
                     res.shardsQueried, res.shardsSkipped, res.rawHitCount,
                     res.dedupedSummariesDropped, res.tokensUsedEst, res.tokenBudget, res.latencyMs);
             }
+            return 0;
+        }
+        if (cmd == "register-search")
+        {
+            import std.file : exists, mkdirRecurse, write;
+            import std.path : buildPath;
+            import std.process : environment;
+
+            version (Windows)
+            {
+                auto base = environment.get("LOCALAPPDATA", "");
+                if (!base.length) base = environment.get("USERPROFILE", ".");
+                auto hDir = buildPath(base, "FreeCLI", "UniSearch", "handlers.d");
+            }
+            else
+            {
+                auto base = environment.get("XDG_CONFIG_HOME", "");
+                if (!base.length) base = buildPath(environment.get("HOME", "."), ".config");
+                auto hDir = buildPath(base, "freecli", "unisearch", "handlers.d");
+            }
+            if (!exists(hDir))
+                mkdirRecurse(hDir);
+            const manifestPath = buildPath(hDir, "chatsearch.kdl");
+            const kdl = `// Registered by chatsearch register-search (FreeCLI UniSearch drop-in)
+handler "chat" "chatsearch" {
+    display-name "ChatSearch"
+    command "chatsearch"
+    args "search"
+    intent "Search across all indexed chat providers."
+}
+handler "agent/chat" "chatsearch" {
+    display-name "ChatSearch (agent harnesses)"
+    command "chatsearch"
+    args "search"
+    intent "Search across all AI coding agent harness chats."
+}
+`;
+            write(manifestPath, kdl);
+            if (asJson)
+                writeln(JSONValue(["ok": JSONValue(true), "manifest": JSONValue(manifestPath), "namespaces": JSONValue(["chat", "agent/chat"])]).toString());
+            else
+                writefln("Registered ChatSearch with UniSearch (chat, agent/chat): %s", manifestPath);
             return 0;
         }
         if (cmd == "search")

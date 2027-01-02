@@ -1,0 +1,6 @@
+.ChatSearch
+* xref:index.adoc[Overview]
+* xref:architecture.adoc[Architecture and connectors]
+* xref:summary-tree.adoc[Hierarchical summary trees]
+* xref:cli-and-unisearch.adoc[CLI and UniSearch integration]
+* xref:changelog.adoc[Changelog]

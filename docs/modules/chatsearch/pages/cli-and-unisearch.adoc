@@ -1,0 +1,54 @@
+= CLI and UniSearch integration
+:description: ChatSearch CLI commands and registration as the default client for FreeCLI search chat and search agent chat.
+:page-audience: Developer
+:page-usage-context: Terminal scripting, agent harness search, and UniSearch setup
+:page-orig-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-edited: 2027-01-02
+
+ifndef::page-context-active[]
+Audience role:: Developer
+Last edited:: 2027-01-02
+endif::[]
+
+ChatSearch is the first registered client of FreeCLI's meta-search dispatcher xref:tools:unisearch:index.adoc[UniSearch] (`search`).
+
+== Register with UniSearch
+
+Run once after installing ChatSearch:
+
+[source,powershell]
+----
+chatsearch register-search
+----
+
+This writes `%LOCALAPPDATA%\FreeCLI\UniSearch\handlers.d\chatsearch.kdl` (POSIX: `~/.config/freecli/unisearch/handlers.d/chatsearch.kdl`), registering `chatsearch` for both:
+
+* `search chat <query>` — search across all indexed chat providers.
+* `search agent chat <query>` — search across all AI coding agent harness chats.
+
+Inspect or override the active default anytime:
+
+[source,powershell]
+----
+search chat
+config set search/chat default chatsearch
+----
+
+== Core CLI reference
+
+[cols="1,2",options="header"]
+|===
+| Command | Purpose
+
+| `chatsearch search <query>` | Hybrid, keyword, or semantic search (`--mode`, `--harness`, `--since`, `--limit`, `--json`).
+| `chatsearch index` | Incrementally harvest local read-only sources (`--full`, `--harness`).
+| `chatsearch register-search` | Install the UniSearch drop-in handler manifest.
+| `chatsearch tree <sub>` | Build, query, inspect, refresh, or benchmark summary trees.
+| `chatsearch repo-index <dir>` | Index multi-repo workspaces into coarse + per-repo shards.
+| `chatsearch chain-search <q>` | 3-stage chained multi-repo search with token-budgeted packing.
+| `chatsearch show <session_id>` | Print full messages and citation metadata for a session.
+| `chatsearch connectors` | List detected harnesses, chat exports, and custom connectors.
+| `chatsearch serve` | Run the single-instance Named Pipe / Unix socket IPC daemon.
+| `chatsearch gui` | Open the desktop viewer (exact-version-scoped singleton).
+|===

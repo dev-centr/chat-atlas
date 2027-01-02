@@ -1,17 +1,20 @@
-command "chat-atlas" {
-    title "chat-atlas"
+command "chatsearch" {
+    title "ChatSearch"
     summary "Hybrid FTS5 + two-tier chained vector search across AI coding harnesses and chat services."
     homepage "https://github.com/dev-centr/chat-atlas"
+    docs "https://docs.devcentr.org/tools/chatsearch/"
     issues "https://github.com/dev-centr/chat-atlas/issues"
-    background "#0C121B"
+    background "#0F172A"
+    icon "assets/icons/chatsearch-mark.svg"
     topic "examples" {
         summary "Quick examples"
         inline #true
-        example "Index harness chats" "chat-atlas index"
-        example "Hybrid search" "chat-atlas search \"vibrato button mismatch\" --since=14d --mode=hybrid --json"
-        example "List connectors" "chat-atlas connectors"
-        example "Run IPC daemon" "chat-atlas serve"
-        example "Launch GUI" "chat-atlas gui"
+        example "Index harness chats" "chatsearch index"
+        example "Hybrid search" "chatsearch search \"vibrato button mismatch\" --since=14d --mode=hybrid --json"
+        example "Register with UniSearch" "chatsearch register-search"
+        example "List connectors" "chatsearch connectors"
+        example "Run IPC daemon" "chatsearch serve"
+        example "Launch viewer GUI" "chatsearch gui"
     }
     topic "commands" {
         summary "Subcommands"
@@ -32,6 +35,9 @@ command "chat-atlas" {
                 option "--full" "Force full re-index instead of incremental mtime/size scan."
                 option "--harness=<id>" "Index only one harness connector."
             }
+        }
+        topic "register-search" {
+            summary "Write the FreeCLI UniSearch drop-in manifest registering chatsearch for `search chat` and `search agent chat`."
         }
         topic "tree" {
             summary "Manage and query the incremental L0-L3 hierarchical summary tree (build, query, show, stale, bench)."

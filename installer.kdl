@@ -1,5 +1,5 @@
 installer {
-    name "ChatAtlas"
+    name "ChatSearch"
     version "0.1.5"
     id "DevCentr.ChatAtlas"
     publisher "DevCentr"
@@ -7,12 +7,13 @@ installer {
     plugin "nsis"
     app-kind "gui"
     exe "chat-atlas.exe"
+    icon "assets/icons/chatsearch.ico"
     path-mode "shim"
     shim-scope "user"
     extras {
         installDir "$LOCALAPPDATA\\Programs\\ChatAtlas"
-        outFile "ChatAtlas-0.1.5-windows-x64-setup.exe"
-        startMenuName "Chat Atlas - Search AI Chats"
+        outFile "ChatSearch-0.1.5-windows-x64-setup.exe"
+        startMenuName "ChatSearch"
         startMenuComment "Search local AI coding harness chats and chat services"
         productCode "{D8C4E910-3B72-4D19-8C24-71B542E03A01}"
         requestExecutionLevel "user"
@@ -24,6 +25,8 @@ installer {
         file "README.adoc"
     }
     shims {
+        shim "chatsearch" target="chat-atlas.exe"
+        shim "chat-search" target="chat-atlas.exe"
         shim "chat-atlas" target="chat-atlas.exe"
     }
 }

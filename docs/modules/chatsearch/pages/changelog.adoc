@@ -1,0 +1,20 @@
+= Changelog
+:description: Notable changes in ChatSearch.
+:page-audience: Developer
+:page-usage-context: Tracking releases and breaking changes
+:page-orig-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-edited: 2027-01-02
+
+ifndef::page-context-active[]
+Audience role:: Developer
+Last edited:: 2027-01-02
+endif::[]
+
+== Unreleased
+
+* Rebranded display name from *Chat Atlas* to **ChatSearch** (`chatsearch` / `chat-search` shims alongside legacy `chat-atlas`), updating Start Menu shortcut to `ChatSearch`.
+* Designed and wired full ChatSearch icon family (`chatsearch-glyph.svg`, `chatsearch-mark.svg`, `chatsearch-glyph-mono.svg`, `chatsearch.ico`, `app.res`, runtime `WM_SETICON`).
+* Added exact-version-scoped GUI singleton so distinct versions can run side by side.
+* Added `chatsearch register-search` for FreeCLI UniSearch (`search chat` and `search agent chat`).
+* Added DevCentr Antora docs module `chatsearch`.

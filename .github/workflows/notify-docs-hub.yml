@@ -1,0 +1,15 @@
+name: Notify Docs Hub
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "README.adoc"
+      - "CHANGELOG.adoc"
+  workflow_dispatch:
+
+jobs:
+  notify:
+    uses: antora-supplemental/.github/.github/workflows/docs-hub-source-dispatch.yml@main
+    secrets: inherit

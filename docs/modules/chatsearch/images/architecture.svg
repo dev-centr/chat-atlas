@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="t d">
+  <title id="t">ChatSearch Architecture</title>
+  <desc id="d">Read-only AI harness and chat export connectors feed SQLite FTS5, two-tier chained vector shards, and L0-L3 summary trees, served via chatsearch CLI, FreeCLI UniSearch, and the desktop viewer over IPC.</desc>
+  <style>
+    :root {
+      --themed-svg-cs-canvas: #f8fafc;
+      --themed-svg-cs-surface: #ffffff;
+      --themed-svg-cs-surface-alt: #f1f5f9;
+      --themed-svg-cs-text: #0f172a;
+      --themed-svg-cs-muted: #475569;
+      --themed-svg-cs-border: #cbd5e1;
+      --themed-svg-cs-edge: #64748b;
+      --themed-svg-cs-accent: #0284c7;
+      --themed-svg-cs-accent-soft: #e0f2fe;
+      --themed-svg-cs-emerald: #059669;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --themed-svg-cs-canvas: #0b1120;
+        --themed-svg-cs-surface: #111827;
+        --themed-svg-cs-surface-alt: #1e293b;
+        --themed-svg-cs-text: #f1f5f9;
+        --themed-svg-cs-muted: #94a3b8;
+        --themed-svg-cs-border: #334155;
+        --themed-svg-cs-edge: #94a3b8;
+        --themed-svg-cs-accent: #38bdf8;
+        --themed-svg-cs-accent-soft: #0c4a6e;
+        --themed-svg-cs-emerald: #34d399;
+      }
+    }
+    text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1 L10 5 L0 9 z" fill="var(--themed-svg-cs-edge, #64748b)"/>
+    </marker>
+  </defs>
+  <rect width="880" height="340" rx="14" fill="var(--themed-svg-cs-canvas, #f8fafc)" stroke="var(--themed-svg-cs-border, #cbd5e1)" stroke-width="1.5"/>
+  <!-- Left: Connectors -->
+  <rect x="28" y="34" width="218" height="272" rx="10" fill="var(--themed-svg-cs-surface-alt, #f1f5f9)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="44" y="60" font-size="13" font-weight="700" fill="var(--themed-svg-cs-text, #0f172a)">Read-Only Connectors</text>
+  <rect x="44" y="78" width="186" height="92" rx="8" fill="var(--themed-svg-cs-surface, #ffffff)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="56" y="102" font-size="12.5" font-weight="600" fill="var(--themed-svg-cs-text, #0f172a)">Agent Harnesses (25+)</text>
+  <text x="56" y="122" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">Antigravity, Cursor, Codex,</text>
+  <text x="56" y="138" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">Claude, Hermes, OpenCode,</text>
+  <text x="56" y="154" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">Vibrato, Grok Bot, Windsurf</text>
+  <rect x="44" y="188" width="186" height="96" rx="8" fill="var(--themed-svg-cs-surface, #ffffff)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="56" y="212" font-size="12.5" font-weight="600" fill="var(--themed-svg-cs-text, #0f172a)">Chat Exports &amp; Local LLMs</text>
+  <text x="56" y="232" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">Gemini, ChatGPT, Claude.ai,</text>
+  <text x="56" y="248" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">Grok, Perplexity, LM Studio,</text>
+  <text x="56" y="264" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">Open WebUI, connectors.kdl</text>
+
+  <!-- Center: ChatSearch Engine -->
+  <rect x="308" y="34" width="268" height="272" rx="10" fill="var(--themed-svg-cs-accent-soft, #e0f2fe)" stroke="var(--themed-svg-cs-accent, #0284c7)" stroke-width="1.5"/>
+  <text x="326" y="60" font-size="13" font-weight="700" fill="var(--themed-svg-cs-text, #0f172a)">ChatSearch Engine (D + tgc)</text>
+  <rect x="326" y="78" width="232" height="58" rx="8" fill="var(--themed-svg-cs-surface, #ffffff)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="340" y="102" font-size="12.5" font-weight="600" fill="var(--themed-svg-cs-text, #0f172a)">SQLite FTS5 BM25</text>
+  <text x="340" y="120" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">chat-atlas.db (WAL, read-safe)</text>
+  <rect x="326" y="148" width="232" height="62" rx="8" fill="var(--themed-svg-cs-surface, #ffffff)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="340" y="172" font-size="12.5" font-weight="600" fill="var(--themed-svg-cs-text, #0f172a)">2-Tier Chained Vector Shards</text>
+  <text x="340" y="190" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">coarse.hybridvs -&gt; shards/*.hybridvs</text>
+  <rect x="326" y="222" width="232" height="62" rx="8" fill="var(--themed-svg-cs-surface, #ffffff)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="340" y="246" font-size="12.5" font-weight="600" fill="var(--themed-svg-cs-text, #0f172a)">L0-L3 Summary Trees</text>
+  <text x="340" y="264" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">Beam descent + stale propagation</text>
+
+  <!-- Right: Consumers -->
+  <rect x="638" y="34" width="214" height="272" rx="10" fill="var(--themed-svg-cs-surface-alt, #f1f5f9)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="654" y="60" font-size="13" font-weight="700" fill="var(--themed-svg-cs-text, #0f172a)">Callers &amp; Integrations</text>
+  <rect x="654" y="78" width="182" height="60" rx="8" fill="var(--themed-svg-cs-surface, #ffffff)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="668" y="102" font-size="12.5" font-weight="600" fill="var(--themed-svg-cs-text, #0f172a)">UniSearch (search)</text>
+  <text x="668" y="120" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">chat &amp; agent/chat handlers</text>
+  <rect x="654" y="150" width="182" height="60" rx="8" fill="var(--themed-svg-cs-surface, #ffffff)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="668" y="174" font-size="12.5" font-weight="600" fill="var(--themed-svg-cs-text, #0f172a)">Chat Atlas (Timeline)</text>
+  <text x="668" y="192" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">Reads DB + CLI ingest</text>
+  <rect x="654" y="222" width="182" height="62" rx="8" fill="var(--themed-svg-cs-surface, #ffffff)" stroke="var(--themed-svg-cs-border, #cbd5e1)"/>
+  <text x="668" y="246" font-size="12.5" font-weight="600" fill="var(--themed-svg-cs-text, #0f172a)">ChatSearch GUI &amp; CLI</text>
+  <text x="668" y="264" font-size="11" fill="var(--themed-svg-cs-muted, #475569)">Named Pipe IPC + version lock</text>
+
+  <!-- Arrows -->
+  <line x1="230" y1="124" x2="322" y2="108" stroke="var(--themed-svg-cs-edge, #64748b)" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="230" y1="236" x2="322" y2="178" stroke="var(--themed-svg-cs-edge, #64748b)" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="558" y1="108" x2="650" y2="108" stroke="var(--themed-svg-cs-edge, #64748b)" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="558" y1="178" x2="650" y2="180" stroke="var(--themed-svg-cs-edge, #64748b)" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="558" y1="252" x2="650" y2="252" stroke="var(--themed-svg-cs-edge, #64748b)" stroke-width="1.8" marker-end="url(#arr)"/>
+</svg>

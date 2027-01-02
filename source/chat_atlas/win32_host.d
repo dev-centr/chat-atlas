@@ -775,8 +775,14 @@ final class Win32HostWindow
         wc.lpfnWndProc = &wndProc;
         wc.hInstance = hInst;
         wc.hCursor = LoadCursorW(null, IDC_ARROW);
-        wc.hIcon = LoadIconW(null, IDI_APPLICATION);
-        wc.hIconSm = wc.hIcon;
+        auto hIconBig = cast(HICON) LoadImageW(hInst, cast(LPCWSTR) 1, IMAGE_ICON,
+            GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0);
+        auto hIconSmall = cast(HICON) LoadImageW(hInst, cast(LPCWSTR) 1, IMAGE_ICON,
+            GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
+        if (hIconBig is null)
+            hIconBig = LoadIconW(null, IDI_APPLICATION);
+        wc.hIcon = hIconBig;
+        wc.hIconSm = hIconSmall !is null ? hIconSmall : hIconBig;
         wc.lpszClassName = effClass.toUTF16z;
         RegisterClassExW(&wc);
 
@@ -791,6 +797,10 @@ final class Win32HostWindow
             x, y, ww, wh, null, null, hInst, null);
         if (hwnd is null)
             return false;
+        if (hIconBig !is null)
+            SendMessageW(hwnd, WM_SETICON, ICON_BIG, cast(LPARAM) hIconBig);
+        if (hIconSmall !is null)
+            SendMessageW(hwnd, WM_SETICON, ICON_SMALL, cast(LPARAM) hIconSmall);
         scale = dpiFor(hwnd) / 96.0f;
         gMeasureScale = effectiveScale();
         backend.overlayScale = effectiveScale();

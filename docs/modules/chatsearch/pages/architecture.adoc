@@ -1,0 +1,27 @@
+= Architecture and connectors
+:description: How ChatSearch harvests AI chats read-only and serves hybrid FTS5 plus chained vector search.
+:page-audience: Developer
+:page-usage-context: Extending connectors, indexing, or integrating over IPC
+:page-orig-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-edited: 2027-01-02
+
+ifndef::page-context-active[]
+Audience role:: Developer
+Last edited:: 2027-01-02
+endif::[]
+
+ChatSearch is built in D with `tgc` and combines keyword precision (SQLite FTS5 BM25) with semantic recall (two-tier chained vector shards: `coarse.hybridvs` routing to per-harness `shards/*.hybridvs`).
+
+image::architecture.svg[ChatSearch architecture diagram showing connectors, engine, and callers]
+
+== Read-only connectors
+
+* **Agent harnesses:** Antigravity, Cursor (Grok Code), DevCentr Vibrato, Grok Bot, OpenCode (`opencode.db`), Hermes (`state.db`), Codex CLI/Desktop, Claude Code/Desktop, Windsurf, Cline, Roo Code, GitHub Copilot Chat, Aider, Continue.dev, Zed AI, Block Goose, Kiro, Trae, Qwen Code, MarsCode, Baidu Comate, DeepSeek CLI, Sourcegraph Amp, T3 Code, Pi Coding Agent.
+* **Chat services & exports:** Gemini, ChatGPT, Claude.ai, Grok.com, DeepSeek Chat, Perplexity, Mistral Le Chat, Kimi, Qwen Chat, LM Studio, Open WebUI, Jan AI, plus custom `connectors.kdl`.
+
+== IPC daemon and exact-version-scoped GUI singleton
+
+* **`chatsearch serve`:** Single-instance Named Pipe daemon (`\\.\pipe\devcentr-chat-atlas-v1` on Windows, Unix socket on POSIX) guarded by `Local\DevCentr.ChatAtlas.Serve`.
+* **`chatsearch gui`:** Standalone Dew/DUI viewer whose singleton mutex and Win32 window class are scoped to the **exact version string** (`Local\DevCentr.ChatAtlas.Gui.v<version>`), letting you compare two builds side by side while re-launching the same version restores and pulses its window forward.
+* **Data path continuity:** Existing indexes under `%LOCALAPPDATA%\DevCentr\ChatAtlas\chat-atlas.db` are preserved across the rebrand to ChatSearch.

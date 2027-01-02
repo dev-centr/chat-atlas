@@ -1,0 +1,32 @@
+= ChatSearch
+:description: Hybrid FTS5 and two-tier chained vector search across local AI coding harnesses and chat exports.
+:page-audience: Developer
+:page-usage-context: Local CLI, UniSearch handler, and desktop chat viewer
+:page-orig-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-edited: 2027-01-02
+
+ifndef::page-context-active[]
+Audience role:: Developer
+Last edited:: 2027-01-02
+endif::[]
+
+ChatSearch indexes and searches your local AI coding harness histories and exported web chats without modifying any source database *(primary CLI: `chatsearch`; compatibility aliases: `chat-search`, `chat-atlas`; formerly named Chat Atlas, which now names the visual timeline app xref:tools:chat-atlas:index.adoc[Chat Atlas])*.
+
+image::architecture.svg[ChatSearch two-tier chained vector and FTS5 architecture diagram]
+
+== Quick start
+
+[source,powershell]
+----
+chatsearch index --json
+chatsearch search "singleton version scoping" --since 14d --mode hybrid --limit 10 --json
+chatsearch register-search       # wires `search chat` & `search agent chat` in FreeCLI UniSearch
+chatsearch gui                   # opens the Dew/DUI desktop viewer
+----
+
+== Where to go next
+
+* xref:architecture.adoc[Architecture and connectors] — read-only connectors, SQLite FTS5, vector shards, IPC daemon, and exact-version-scoped GUI singletons.
+* xref:summary-tree.adoc[Hierarchical summary trees] — L0–L3 rollups, stale propagation, and beam descent.
+* xref:cli-and-unisearch.adoc[CLI and UniSearch integration] — full command list and registering with FreeCLI `search`.

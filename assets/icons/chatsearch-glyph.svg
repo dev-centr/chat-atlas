@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 19 98 83" width="98" height="83">
+  <defs>
+    <linearGradient id="chatsearch-bubble" x1="16" y1="20" x2="96" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="chatsearch-lens" x1="58" y1="47" x2="108" y2="97" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#chatsearch-bubble)" fill-rule="evenodd"
+    d="M 33 20 L 79 20 A 17 17 0 0 1 96 37 L 96 45.415 A 28.5 28.5 0 0 0 52.958 78 L 42 78 L 21.6 93.3 A 3.5 3.5 0 0 1 16 90.5 L 16 37 A 17 17 0 0 1 33 20 Z
+       M 33 31.5 L 61 31.5 A 4 4 0 0 1 61 39.5 L 33 39.5 A 4 4 0 0 1 33 31.5 Z
+       M 33 47.5 L 45 47.5 A 4 4 0 0 1 45 55.5 L 33 55.5 A 4 4 0 0 1 33 47.5 Z"/>
+  <path fill="url(#chatsearch-lens)" fill-rule="evenodd"
+    d="M 98.957 80.745 L 110.106 91.894 A 5.1 5.1 0 0 1 102.894 99.106 L 91.745 87.957 A 22.3 22.3 0 1 1 98.957 80.745 Z
+       M 80 56.3 A 12.7 12.7 0 1 0 80 81.7 A 12.7 12.7 0 1 0 80 56.3 Z"/>
+  <path fill="#34D399"
+    d="M 80 59.6 C 81.6 65 84 67.4 89.4 69 C 84 70.6 81.6 73 80 78.4 C 78.4 73 76 70.6 70.6 69 C 76 67.4 78.4 65 80 59.6 Z"/>
+</svg>

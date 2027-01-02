@@ -1,0 +1,32 @@
+= Hierarchical summary trees
+:description: Incremental L0-L3 summary trees for coarse-to-fine retrieval across long conversations.
+:page-audience: Developer
+:page-usage-context: Indexing and querying long-running chat histories
+:page-orig-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-author: name=Ryan Johnson; harness=antigravity; model=gemini-neon
+:page-last-edited: 2027-01-02
+
+ifndef::page-context-active[]
+Audience role:: Developer
+Last edited:: 2027-01-02
+endif::[]
+
+Long conversations overwhelm flat chunk search. ChatSearch maintains an append-only **L0–L3 hierarchical summary tree** (`nodes.json` + `embeddings.hybridvs`) in `source/chat_atlas/summary_tree.d`.
+
+== Levels
+
+* **L0:** Individual conversation turns (exact identifiers preserved verbatim).
+* **L1:** Closed topic chunks (`--chunk-size`, default 6 turns) with lazy closing.
+* **L2:** Session- and topic-level rollups retaining dated contradictions.
+* **L3:** Cross-session theme nodes for broad coarse-to-fine descent.
+
+== Commands
+
+[source,powershell]
+----
+chatsearch tree build --since 14d --chunk-size 6 --json
+chatsearch tree query "worktree layout" --beam 3 --json
+chatsearch tree stale --refresh --json
+chatsearch tree show <node_id> --json
+chatsearch tree bench --use-store --beam 3 --json
+----

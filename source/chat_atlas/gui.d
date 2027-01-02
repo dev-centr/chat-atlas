@@ -78,7 +78,7 @@ private void initEssentials(ref GuiState st) @trusted
         mkdirRecurse(dataRoot);
     BuildInfo binfo;
     binfo.appId = "chat-atlas";
-    binfo.appName = "DevCentr Chat Atlas";
+    binfo.appName = "DevCentr ChatSearch";
     binfo.appVersion = atlasVersion;
     binfo.toolkit = "D + dui / dew / tgc";
     binfo.repoSlug = "dev-centr/chat-atlas";
@@ -1059,7 +1059,7 @@ int launchGui(string initialQuery = "") @trusted
                 }
                 return false;
             };
-            if (!host.create("DevCentr Chat Atlas", 1220, 780, atlasVersion))
+            if (!host.create("DevCentr ChatSearch", 1220, 780, atlasVersion))
                 return 1;
             host.show();
             return host.run();

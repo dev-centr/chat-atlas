@@ -1,0 +1,4 @@
+name: tools
+title: Tools
+version: ~
+# Nav owned by hub tools-docs (antora.yml nav list).

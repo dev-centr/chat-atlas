@@ -22,6 +22,7 @@ configuration "windowed" {
 	targetType "executable"
 	mainSourceFile "source/app.d"
 	versions "ChatAtlasWindowed" "Tgc_default"
+	sourceFiles "assets/icons/app.res" platform="windows"
 	lflags "/SUBSYSTEM:WINDOWS" "/ENTRY:wmainCRTStartup" platform="windows-ldc"
 	libs "user32" "gdi32" "advapi32" "shell32" "ole32" "dwmapi" platform="windows"
 	libs "dl" platform="linux"
@@ -31,6 +32,7 @@ configuration "cli" {
 	targetType "executable"
 	mainSourceFile "source/app.d"
 	versions "DewHeadless" "Tgc_default"
+	sourceFiles "assets/icons/app.res" platform="windows"
 	libs "dl" platform="linux"
 }
 

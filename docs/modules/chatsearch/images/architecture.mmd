@@ -1,0 +1,27 @@
+flowchart LR
+  subgraph Users["Callers"]
+    CLI["chatsearch / chat-atlas"]
+    US["FreeCLI search chat / agent chat"]
+    UI["ChatSearch Desktop Viewer"]
+  end
+  subgraph Sources["Read-Only Connectors"]
+    AG["Agent Harnesses (Antigravity, Cursor, Codex, Claude, Hermes)"]
+    CH["Chat Exports (Gemini, ChatGPT, Claude.ai, Grok)"]
+  end
+  subgraph Engine["ChatSearch Engine"]
+    FTS["SQLite FTS5 BM25"]
+    VEC["Two-Tier Chained Vector Shards"]
+    TREE["L0-L3 Summary Trees"]
+    PIPE["Named Pipe / Unix Socket IPC"]
+  end
+  AG --> FTS
+  CH --> FTS
+  AG --> VEC
+  CH --> VEC
+  FTS --> TREE
+  CLI --> FTS
+  US --> CLI
+  UI --> PIPE
+  PIPE --> FTS
+  PIPE --> VEC
+  PIPE --> TREE
